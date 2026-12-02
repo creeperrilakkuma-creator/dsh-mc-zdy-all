@@ -882,6 +882,7 @@ window.__ModuleLoader__.load({
           if (typeof spec.asset === 'string' && spec.asset !== '') entry.asset = spec.asset.slice(0, 200000)
           if (typeof spec.scale === 'number' && Number.isFinite(spec.scale)) entry.scale = clamp(spec.scale, 0.5, 2)
           if (spec.hidden === true) entry.hidden = true
+          if (spec.pixelated === true) entry.pixelated = true
           if (Object.keys(entry).length > 0) out.glyphs[glyph] = entry
         }
       }
@@ -1563,7 +1564,8 @@ window.__ModuleLoader__.load({
             ? MARK_IMAGES[spec.asset]
             : (spec.asset.startsWith('data:image/') ? spec.asset : null)
           if (source !== null) {
-            rules.push(selector + ' { background-image: url("' + source + '"); background-size: contain; background-repeat: no-repeat; background-position: center; }')
+            rules.push(selector + ' { background-image: url("' + source + '"); background-size: contain; background-repeat: no-repeat; background-position: center;'
+              + (spec.pixelated === true ? ' image-rendering: pixelated;' : '') + ' }')
             rules.push(selector + ' > :is(use, path, circle, rect, line, polyline, polygon, g) { visibility: hidden; }')
           }
         }
@@ -2299,7 +2301,12 @@ window.__ModuleLoader__.load({
           src: MARK_IMAGES[spec.asset],
           height: size,
           alt: '',
-          style: { height: size + 'px', width: 'auto', display: 'block' },
+          style: {
+            height: size + 'px',
+            width: 'auto',
+            display: 'block',
+            imageRendering: spec.pixelated === true ? 'pixelated' : 'auto',
+          },
         })
       } else if (spec.kind === 'glyph' && spec.glyph !== undefined) {
         inner = h(HostGlyph, {

@@ -1,0 +1,1322 @@
+/*
+ * UI Studio — core sheet.
+ *
+ * Static rules only: every generated layer (palette tokens, wallpaper,
+ * effects, custom CSS) is appended by client.js at runtime. Rules here key
+ * off the plugin's own `dshui-` classes and the shell's documented document
+ * attributes, never a CSS-module hash.
+ */
+
+.dshui-root {
+  --dshui-ui: var(--dsw-alias-label-primary, #1a1a1a);
+  --dshui-dim: var(--dsw-alias-label-secondary, #5b6169);
+  --dshui-faint: var(--dsw-alias-label-tertiary, #8a919b);
+  --dshui-line: var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.12));
+  --dshui-card: var(--dsw-alias-bg-layer-1, #ffffff);
+  --dshui-sunken: var(--dsw-alias-bg-base, #f6f7f9);
+  --dshui-accent: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
+  --dshui-accent-soft: var(--dsw-alias-state-business-tertiary, rgba(65, 118, 230, 0.14));
+  --dshui-focus: var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
+  --dshui-font: var(--dsw-font-family, inherit);
+  --dshui-font-code: var(--ds-font-family-code, monospace);
+  --dshui-gap: 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--dshui-ui);
+  font-family: var(--dshui-font);
+  background: var(--dshui-sunken);
+  overflow: hidden;
+  padding: 0;
+}
+
+/* The scrollable body: everything above the pinned footer. */
+.dshui-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dshui-gap);
+  padding: 26px 28px 18px;
+}
+
+.dshui-root *,
+.dshui-root *::before,
+.dshui-root *::after {
+  box-sizing: border-box;
+}
+
+.dshui-root.is-embedded .dshui-scroll {
+  gap: 16px;
+}
+
+/* --- header ------------------------------------------------------- */
+
+.dshui-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.dshui-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dshui-brand-mark {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dshui-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dshui-accent) 26%, transparent);
+  flex: none;
+}
+
+.dshui-brand-text {
+  min-width: 0;
+}
+
+.dshui-brand-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dshui-brand-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--dshui-dim);
+}
+
+.dshui-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dshui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dshui-faint);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--dshui-line);
+  white-space: nowrap;
+}
+
+.dshui-status.is-on {
+  color: var(--dsw-alias-state-success-primary, #16a34a);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #16a34a) 34%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #16a34a) 10%, transparent);
+}
+
+.dshui-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* --- tabs --------------------------------------------------------- */
+
+.dshui-tabs-row {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 6px 0 10px;
+  margin: 4px 0 0;
+  background: linear-gradient(to bottom, var(--dshui-sunken) 68%, transparent);
+}
+
+.dshui-tabs {
+  max-width: 560px;
+}
+
+.dshui-tabs .dshui-tab {
+  border: 0;
+  background: transparent;
+  color: var(--dshui-dim);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dshui-tabs .dshui-tab.is-active {
+  color: var(--dshui-ui);
+  background: color-mix(in srgb, var(--dshui-ui) 8%, transparent);
+}
+
+/* --- panels and sections ------------------------------------------ */
+
+.dshui-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
+.dshui-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dshui-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-card) 88%, transparent);
+}
+
+.dshui-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dshui-section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.dshui-section-note,
+.dshui-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--dshui-faint);
+}
+
+/* --- live preview ------------------------------------------------- */
+
+.dshui-preview {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--dshui-line);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--dshui-accent) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--dshui-card) 86%, transparent);
+  flex-wrap: wrap;
+}
+
+.dshui-preview-frames {
+  display: flex;
+  gap: 12px;
+}
+
+.dshui-preview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  flex: 1;
+}
+
+.dshui-preview-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dshui-preview-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dshui-faint);
+}
+
+.dshui-mini {
+  position: relative;
+  width: 232px;
+  height: 140px;
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  overflow: hidden;
+  border: 1px solid;
+  flex: none;
+  font-size: 0;
+}
+
+.dshui-mini-side {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 9px;
+  border-right: 1px solid;
+}
+
+.dshui-mini-logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  margin-bottom: 2px;
+}
+
+.dshui-mini-row {
+  height: 5px;
+  border-radius: 3px;
+  opacity: 0.75;
+}
+
+.dshui-mini-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 11px;
+  gap: 8px;
+}
+
+.dshui-mini-card,
+.dshui-mini-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid;
+}
+
+.dshui-mini-bubble {
+  height: 14px;
+  border-radius: 7px;
+  width: 78%;
+  align-self: flex-end;
+}
+
+.dshui-mini-line {
+  height: 5px;
+  border-radius: 3px;
+}
+
+.dshui-mini-line.short {
+  width: 62%;
+}
+
+.dshui-mini-composer {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.dshui-mini-composer .dshui-mini-line {
+  flex: 1;
+}
+
+.dshui-mini-send {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  flex: none;
+}
+
+/* --- presets ------------------------------------------------------ */
+
+.dshui-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 10px;
+}
+
+.dshui-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--dshui-line);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.dshui-preset:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--dshui-accent) 45%, var(--dshui-line));
+}
+
+.dshui-preset.is-active {
+  border-color: var(--dshui-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dshui-accent) 16%, transparent);
+}
+
+.dshui-preset-art {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 62px;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.dshui-preset-half {
+  position: relative;
+  display: block;
+}
+
+.dshui-preset-sheet {
+  position: absolute;
+  inset: 16px 10px 10px;
+  border-radius: 5px;
+  border: 1px solid;
+  opacity: 0.95;
+}
+
+.dshui-preset-accent {
+  position: absolute;
+  left: 14px;
+  bottom: 13px;
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.dshui-preset-name {
+  font-size: 12px;
+  font-weight: 550;
+  padding: 0 2px 2px;
+}
+
+/* --- colour fields ------------------------------------------------- */
+
+.dshui-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  gap: 10px;
+}
+
+.dshui-grid.two {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.dshui-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 60%, transparent);
+}
+
+.dshui-color-chip {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--dshui-line);
+  overflow: hidden;
+  flex: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 22%, transparent);
+}
+
+.dshui-color-chip input[type='color'] {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.dshui-color-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dshui-color-label {
+  font-size: 11.5px;
+  color: var(--dshui-faint);
+  line-height: 1.2;
+}
+
+.dshui-color-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--dshui-ui);
+  font-family: var(--dshui-font-code);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 0;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.dshui-color-input:focus-visible {
+  outline: 2px solid var(--dshui-focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.dshui-color-input.is-invalid {
+  color: var(--dsw-alias-state-error-primary, #dc2626);
+}
+
+/* --- sliders ------------------------------------------------------- */
+
+.dshui-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px 18px;
+}
+
+.dshui-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dshui-slider-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--dshui-dim);
+}
+
+.dshui-slider-value {
+  font-family: var(--dshui-font-code);
+  font-size: 11.5px;
+  color: var(--dshui-faint);
+}
+
+.dshui-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background:
+    linear-gradient(to right, var(--dshui-accent) 0 var(--dshui-percent, 50%), color-mix(in srgb, var(--dshui-ui) 14%, transparent) var(--dshui-percent, 50%) 100%);
+  outline: none;
+  cursor: pointer;
+}
+
+.dshui-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dshui-card);
+  border: 2px solid var(--dshui-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+.dshui-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dshui-card);
+  border: 2px solid var(--dshui-accent);
+}
+
+.dshui-range:focus-visible {
+  outline: 2px solid var(--dshui-focus);
+  outline-offset: 4px;
+}
+
+/* --- wallpaper tiles ---------------------------------------------- */
+
+.dshui-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.dshui-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px;
+  border-radius: 11px;
+  border: 1.5px solid var(--dshui-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dshui-tile:hover {
+  border-color: color-mix(in srgb, var(--dshui-accent) 45%, var(--dshui-line));
+}
+
+.dshui-tile.is-active {
+  border-color: var(--dshui-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dshui-accent) 16%, transparent);
+}
+
+.dshui-tile-art {
+  display: block;
+  height: 54px;
+  border-radius: 7px;
+  border: 1px solid var(--dshui-line);
+  background-color: var(--dshui-sunken);
+  background-size: cover;
+  background-position: center;
+}
+
+.dshui-tile-art.is-none {
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--dshui-ui) 10%, transparent), transparent);
+}
+
+.dshui-tile-art.is-aurora {
+  background-image:
+    radial-gradient(60% 80% at 18% 20%, color-mix(in srgb, var(--dshui-accent) 62%, transparent), transparent 70%),
+    radial-gradient(70% 90% at 84% 82%, color-mix(in srgb, var(--dsw-static-violet-400, #a78bfa) 55%, transparent), transparent 72%);
+}
+
+.dshui-tile-art.is-mist {
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--dshui-accent) 34%, transparent), transparent 70%);
+}
+
+.dshui-tile-art.is-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--dshui-accent) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--dshui-accent) 26%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.dshui-tile-art.is-noise {
+  background-image: repeating-conic-gradient(color-mix(in srgb, var(--dshui-ui) 16%, transparent) 0% 25%, transparent 0% 50%);
+  background-size: 6px 6px;
+}
+
+.dshui-tile-art.is-bricks {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--dshui-accent) 24%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--dshui-accent) 24%, transparent) 1px, transparent 1px);
+  background-size: 22px 11px;
+}
+
+.dshui-tile-art.is-beams {
+  background-image:
+    linear-gradient(120deg, color-mix(in srgb, var(--dshui-accent) 46%, transparent), transparent 55%),
+    linear-gradient(300deg, color-mix(in srgb, var(--dsw-static-violet-400, #a78bfa) 34%, transparent), transparent 60%);
+}
+
+.dshui-tile-art.is-image {
+  background-image:
+    linear-gradient(135deg, color-mix(in srgb, var(--dshui-accent) 30%, transparent), color-mix(in srgb, var(--dsw-static-violet-400, #a78bfa) 30%, transparent)),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 4px, transparent 4px 8px);
+}
+
+.dshui-tile-label {
+  font-size: 12px;
+  padding: 0 2px 1px;
+}
+
+.dshui-thumb {
+  height: 96px;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background-size: cover;
+  background-position: center;
+}
+
+/* --- chips, choices, toggles -------------------------------------- */
+
+.dshui-choice-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.dshui-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dshui-choice-label {
+  font-size: 12.5px;
+  color: var(--dshui-dim);
+}
+
+.dshui-choice-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dshui-chip {
+  border: 1px solid var(--dshui-line);
+  background: transparent;
+  color: var(--dshui-dim);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.dshui-chip:hover {
+  color: var(--dshui-ui);
+  border-color: color-mix(in srgb, var(--dshui-accent) 40%, var(--dshui-line));
+}
+
+.dshui-chip.is-active {
+  color: var(--dshui-card);
+  background: var(--dshui-accent);
+  border-color: var(--dshui-accent);
+}
+
+.dshui-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 55%, transparent);
+}
+
+.dshui-toggle-label {
+  font-size: 12.5px;
+  color: var(--dshui-dim);
+}
+
+.dshui-mode-row {
+  max-width: 240px;
+}
+
+.dshui-inline-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.dshui-inline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dshui-inline-label {
+  font-size: 12px;
+  color: var(--dshui-dim);
+}
+
+.dshui-plain-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dshui-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* --- fonts --------------------------------------------------------- */
+
+.dshui-fonts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.dshui-font {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1.5px solid var(--dshui-line);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.dshui-font:hover {
+  border-color: color-mix(in srgb, var(--dshui-accent) 45%, var(--dshui-line));
+}
+
+.dshui-font.is-active {
+  border-color: var(--dshui-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dshui-accent) 16%, transparent);
+}
+
+.dshui-font-sample {
+  font-size: 16px;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dshui-font-sample.is-code {
+  font-size: 13.5px;
+}
+
+.dshui-font-label {
+  font-size: 11.5px;
+  color: var(--dshui-faint);
+}
+
+/* --- code areas ---------------------------------------------------- */
+
+.dshui-code {
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background: var(--dshui-sunken);
+  color: var(--dshui-ui);
+  font-family: var(--dshui-font-code);
+  font-size: 12px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.dshui-code.small {
+  min-height: 84px;
+}
+
+.dshui-code:focus-visible {
+  outline: 2px solid var(--dshui-focus);
+  outline-offset: 1px;
+}
+
+/* --- footer, toast ------------------------------------------------- */
+
+/* Pinned to the bottom of every studio view: its own flex row, so it never
+   covers the content above it. */
+.dshui-footer {
+  flex: none;
+  padding: 9px 28px 12px;
+  border-top: 1px solid var(--dshui-line);
+  background: var(--dshui-sunken);
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--dshui-faint);
+}
+
+.dshui-toast {
+  position: sticky;
+  bottom: 12px;
+  align-self: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--dsw-alias-toast-bg, #23262b);
+  color: var(--dsw-alias-toast-label, #ffffff);
+  font-size: 12px;
+  box-shadow: var(--dsw-shadow-lv2, 0 8px 24px rgba(0, 0, 0, 0.2));
+}
+
+/* --- sidebar icons ------------------------------------------------ */
+
+.dshui-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 0;
+}
+
+.dshui-panel-icon-preview {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-ui) 5%, transparent);
+  flex: none;
+}
+
+.dshui-icon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dshui-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 55%, transparent);
+}
+
+.dshui-icon-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dshui-icon-label {
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.dshui-icon-id {
+  font-family: var(--dshui-font-code);
+  font-size: 11px;
+  color: var(--dshui-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dshui-icon-kind {
+  font-size: 11px;
+  color: var(--dshui-dim);
+}
+
+.dshui-icon-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: -2px 0 6px 46px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px dashed color-mix(in srgb, var(--dshui-accent) 40%, var(--dshui-line));
+  background: color-mix(in srgb, var(--dshui-card) 70%, transparent);
+}
+
+.dshui-glyphs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 5px;
+  max-height: 216px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background: var(--dshui-sunken);
+}
+
+.dshui-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dshui-ui);
+  cursor: pointer;
+}
+
+.dshui-glyph:hover {
+  background: color-mix(in srgb, var(--dshui-ui) 9%, transparent);
+}
+
+.dshui-glyph.is-active {
+  border-color: var(--dshui-accent);
+  background: color-mix(in srgb, var(--dshui-accent) 16%, transparent);
+  color: var(--dshui-accent);
+}
+
+.dshui-icon-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+/* --- brand lockups ------------------------------------------------ */
+
+.dshui-brand-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 60%, transparent);
+}
+
+.dshui-brand-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 38px;
+}
+
+.dshui-brand-preview-label {
+  width: 104px;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--dshui-faint);
+}
+
+.dshui-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dshui-brand-preview-fallback {
+  font-size: 12px;
+  color: var(--dshui-faint);
+}
+
+.dshui-brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dshui-brand-word {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dshui-brand-badge {
+  font-size: 10.5px;
+  line-height: 1.6;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-static-violet-400, #a78bfa) 22%, transparent);
+  color: color-mix(in srgb, var(--dsw-static-violet-600, #7c3aed) 82%, var(--dshui-ui));
+  border: 1px solid color-mix(in srgb, var(--dsw-static-violet-400, #a78bfa) 38%, transparent);
+  white-space: nowrap;
+}
+
+.dshui-brand-badge.is-tile {
+  border-radius: 6px;
+}
+
+.dshui-icon-editor.is-plain {
+  margin: 0;
+  border-style: solid;
+  border-color: var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 45%, transparent);
+}
+
+/* --- decoration rules --------------------------------------------- */
+
+.dshui-deco-counts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dshui-deco-demo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px dashed var(--dshui-line);
+}
+
+.dshui-deco-demo-text {
+  font-size: 13px;
+  color: var(--dshui-ui);
+}
+
+.dshui-deco-status {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dshui-faint);
+}
+
+.dshui-deco-status.is-warn {
+  color: var(--dsw-alias-state-warn-primary, #d97706);
+}
+
+
+.dshui-deco-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* --- product-icon parts ------------------------------------------- */
+
+.dshui-glyphs.is-parts {
+  max-height: 300px;
+}
+
+.dshui-glyph.is-modified {
+  position: relative;
+}
+
+.dshui-glyph.is-modified::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dshui-accent);
+}
+
+.dshui-effective-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transform-origin: center;
+}
+
+.dshui-parts-effect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dshui-parts-effect-box {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-ui) 6%, transparent);
+  flex: none;
+}
+
+.dshui-parts-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dshui-parts-preview {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-ui) 5%, transparent);
+  flex: none;
+}
+
+.dshui-parts-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* --- bundled marks ------------------------------------------------- */
+
+.dshui-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dshui-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 70%, transparent);
+  cursor: pointer;
+}
+
+.dshui-mark img {
+  display: block;
+  height: 26px;
+  width: auto;
+}
+
+.dshui-mark:hover {
+  border-color: color-mix(in srgb, var(--dshui-accent) 45%, var(--dshui-line));
+}
+
+.dshui-mark.is-active {
+  border-color: var(--dshui-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dshui-accent) 16%, transparent);
+}
+
+/* --- fallbacks for Host controls ---------------------------------- */
+
+.dshui-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px 13px;
+  cursor: pointer;
+  color: var(--dshui-ui);
+  background: transparent;
+}
+
+.dshui-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dshui-btn-primary {
+  background: var(--dshui-accent);
+  color: #ffffff;
+}
+
+.dshui-btn-outline {
+  border-color: var(--dshui-line);
+}
+
+.dshui-btn-ghost:hover {
+  background: color-mix(in srgb, var(--dshui-ui) 8%, transparent);
+}
+
+.dshui-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--dshui-line);
+  background: var(--dshui-sunken);
+}
+
+.dshui-field-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.dshui-wide {
+  width: 100%;
+}
+
+.dshui-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-ui) 12%, transparent);
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+
+.dshui-switch[aria-checked='true'] {
+  background: var(--dshui-accent);
+  border-color: var(--dshui-accent);
+}
+
+.dshui-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.16s ease;
+}
+
+.dshui-switch[aria-checked='true'] .dshui-switch-thumb {
+  transform: translateX(14px);
+}
+
+/* --- modal shell (overlay mode) ----------------------------------- */
+
+.dshui-modal .dshui-modal-content {
+  max-width: min(920px, 94vw);
+}
+
+.dshui-modal-body {
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  .dshui-scroll {
+    padding: 18px 16px;
+  }
+
+  .dshui-footer {
+    padding-inline: 16px;
+  }
+
+  .dshui-mini {
+    width: 200px;
+    height: 124px;
+  }
+
+  .dshui-presets {
+    grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dshui-preset,
+  .dshui-switch-thumb {
+    transition: none;
+  }
+}

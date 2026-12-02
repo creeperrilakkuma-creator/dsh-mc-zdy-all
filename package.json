@@ -1,61 +1,69 @@
 ﻿{
-  "name": "dsh-mc-zdy-all",
-  "version": "1.0.0",
-  "type": "module",
-  "description": "dsh-MC-ZDY-ALL: a full UI studio for DeepSeek Harness — wallpapers, complete theme control, fonts, product icons, text-side decorations, brand lockups and layout, applied live in the browser.",
-  "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "index.js",
-    "client.js",
-    "cordis.patch.yml",
-    "locale/*.json",
-    "icon.svg",
-    "docs",
-    "LICENSES",
-    "assets/tokens.txt",
-    "assets/tokens.version",
-    "assets/core.css",
-    "assets/brand/*.png",
-    "assets/fonts/*.woff2",
-    "README.md",
-    "build.mjs"
-  ],
-  "scripts": {
-    "build": "node build.mjs"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "client": {
-      "platform": "web",
-      "immediately": true,
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-theme",
-        "@deepseek-ai/dsh-client-locale"
-      ]
-    }
-  },
-  "engines": {
-    "node": ">=20",
-    "dsh": ">=0.2.2-rc.3"
-  },
-  "keywords": [
-    "dsh-plugin",
-    "deepseek-harness",
-    "ui",
-    "theme",
-    "wallpaper",
-    "fonts",
-    "icons",
-    "customization"
-  ],
-  "license": "MIT"
+    "name":  "dsh-mc-zdy-all",
+    "version":  "1.0.0",
+    "type":  "module",
+    "description":  "dsh-MC-ZDY-ALL: a full UI studio for DeepSeek Harness — wallpapers, complete theme control, fonts, product icons, text-side decorations, brand lockups and layout, applied live in the browser.",
+    "exports":  {
+                    ".":  "./index.js",
+                    "./client":  "./client.js",
+                    "./locale/*.json":  "./locale/*.json",
+                    "./icon":  "./icon.svg",
+                    "./package.json":  "./package.json"
+                },
+    "files":  [
+                  "index.js",
+                  "client.js",
+                  "cordis.patch.yml",
+                  "locale/*.json",
+                  "icon.svg",
+                  "docs",
+                  "LICENSES",
+                  "assets/tokens.txt",
+                  "assets/tokens.version",
+                  "assets/core.css",
+                  "assets/brand/*.png",
+                  "assets/fonts/*.woff2",
+                  "README.md",
+                  "build.mjs"
+              ],
+    "scripts":  {
+                    "build":  "node build.mjs"
+                },
+    "dsh":  {
+                "bundle":  {
+                               "patch":  "./cordis.patch.yml"
+                           },
+                "client":  {
+                               "platform":  "web",
+                               "immediately":  true,
+                               "inject":  [
+                                              "@deepseek-ai/dsh-client-ui-layout",
+                                              "@deepseek-ai/dsh-client-ui-theme",
+                                              "@deepseek-ai/dsh-client-locale"
+                                          ]
+                           }
+            },
+    "engines":  {
+                    "node":  "\u003e=20",
+                    "dsh":  "\u003e=0.2.2-rc.3"
+                },
+    "keywords":  [
+                     "dsh-plugin",
+                     "deepseek-harness",
+                     "ui",
+                     "theme",
+                     "wallpaper",
+                     "fonts",
+                     "icons",
+                     "customization"
+                 ],
+    "license":  "MIT",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "git+https://github.com/creeperrilakkuma-creator/dsh-mc-zdy-all.git"
+                   },
+    "homepage":  "https://github.com/creeperrilakkuma-creator/dsh-mc-zdy-all",
+    "bugs":  {
+                 "url":  "https://github.com/creeperrilakkuma-creator/dsh-mc-zdy-all/issues"
+             }
 }

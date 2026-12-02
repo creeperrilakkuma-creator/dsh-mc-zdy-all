@@ -834,6 +834,7 @@ window.__ModuleLoader__.load({
           if (typeof w[key] === 'number' && Number.isFinite(w[key])) out.wallpaper[key] = clamp(w[key], 0, 1)
         }
         if (typeof w.tint === 'string') out.wallpaper.tint = w.tint
+        if (typeof w.pixelated === 'boolean') out.wallpaper.pixelated = w.pixelated
       }
       if (raw.fonts && typeof raw.fonts === 'object') {
         const f = raw.fonts
@@ -869,6 +870,7 @@ window.__ModuleLoader__.load({
           entry.size = typeof item.size === 'number' ? clamp(item.size, 8, 48) : 16
           entry.gap = typeof item.gap === 'number' ? clamp(item.gap, 0, 24) : 6
           entry.tint = typeof item.tint === 'string' ? item.tint.slice(0, 80) : ''
+          entry.pixelated = item.pixelated === true
           if (entry.emoji !== '' || entry.image !== '') out.decorations.push(entry)
         }
       }
@@ -1377,6 +1379,7 @@ window.__ModuleLoader__.load({
         '  background-repeat: ' + repeat + ';',
         '  opacity: ' + (isImage ? w.opacity : 1) + ';',
         '  filter: ' + blur + ';',
+        '  image-rendering: ' + (isImage && w.pixelated === true ? 'pixelated' : 'auto') + ';',
         '  transform: scale(' + (isImage && w.blur > 0 ? 1.02 : 1) + ');',
         '}',
         'html::after {',
@@ -1599,8 +1602,9 @@ window.__ModuleLoader__.load({
           const paint = tint === ''
             ? ' background-image: url("' + source + '"); background-size: contain; background-repeat: no-repeat; background-position: center;'
             : ' -webkit-mask: url("' + source + '") center / contain no-repeat; mask: url("' + source + '") center / contain no-repeat;'
+          const crisp = rule.pixelated === true ? ' image-rendering: pixelated;' : ''
           lines.push(selector + ' { content: ""; display: inline-block; flex: none; pointer-events: none;'
-            + ' width: ' + size + 'px; height: ' + size + 'px; vertical-align: -0.15em; ' + margin + paint + tint + ' }')
+            + ' width: ' + size + 'px; height: ' + size + 'px; vertical-align: -0.15em; ' + margin + paint + tint + crisp + ' }')
         } else {
           lines.push(selector + ' { content: ' + cssString(emoji) + '; display: inline-block; flex: none; pointer-events: none;'
             + ' font-size: ' + size + 'px; line-height: 1; vertical-align: -0.12em; ' + margin + ' }')
@@ -2368,6 +2372,7 @@ window.__ModuleLoader__.load({
       const transform = scale !== 1 ? 'scale(' + scale + ')' : undefined
       if (raw !== '') {
         const style = { width: size + 'px', height: size + 'px', display: 'block', transform }
+        if (spec.pixelated === true) style.imageRendering = 'pixelated'
         if (tint !== '') {
           style.backgroundColor = tint
           style.WebkitMask = 'url("' + raw + '") center / contain no-repeat'
@@ -2805,6 +2810,13 @@ window.__ModuleLoader__.load({
           h('p', { key: 'rightPanelHint', className: 'dshui-hint' }, t('rightPanelOpaqueHint')),
         ]
         if (w.kind === 'image') {
+          extras.push(h('div', { key: 'crisp', className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+            h(StudioSwitch, {
+              checked: w.pixelated === true,
+              label: t('iconPixelated'),
+              onChange: (next) => { setWall({ pixelated: next }) },
+            })))
           extras.push(h('div', { key: 'choices', className: 'dshui-choice-row' },
             h('div', { className: 'dshui-choice' },
               h('span', { className: 'dshui-choice-label' }, t('fit')),
@@ -3474,6 +3486,13 @@ window.__ModuleLoader__.load({
             onChange: (value) => { patch(selected, { scale: value }) },
           }),
           h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+            h(StudioSwitch, {
+              checked: spec !== null && spec.pixelated === true,
+              label: t('iconPixelated'),
+              onChange: (next) => { patch(selected, { pixelated: next }) },
+            })),
+          h('div', { className: 'dshui-toggle-row' },
             h('span', { className: 'dshui-toggle-label' }, t('partsHidden')),
             h(StudioSwitch, {
               checked: hidden,
@@ -3601,6 +3620,13 @@ window.__ModuleLoader__.load({
             value: rule.tint,
             onChange: (value) => { change({ tint: value }) },
           })),
+        h('div', { className: 'dshui-toggle-row' },
+          h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+          h(StudioSwitch, {
+            checked: rule.pixelated === true,
+            label: t('iconPixelated'),
+            onChange: (next) => { change({ pixelated: next }) },
+          })),
         h(Slider, {
           label: t('decoSize'),
           min: 8,
@@ -3641,6 +3667,7 @@ window.__ModuleLoader__.load({
           size: 14,
           gap: 6,
           tint: '',
+          pixelated: false,
         }]))
       }
       const presetCounts = DECO_TARGETS.filter((target) => target.selector !== '')

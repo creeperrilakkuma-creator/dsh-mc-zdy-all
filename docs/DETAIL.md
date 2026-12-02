@@ -1,8 +1,4 @@
-# dsh-MC-ZDY-ALL · 界面工坊
-
-![主界面](screenshot-main.jpg)
-
-![品牌页](screenshot-studio.jpg)
+# 界面工坊 · UI Studio
 
 从左侧栏的一个新入口接管整个 DeepSeek Harness 界面：壁纸、完整主题配色、字体、布局与特效，全部即时生效并随浏览器记住。
 
@@ -131,3 +127,17 @@
 ## 授权
 
 代码 MIT。内置字体：Ark Pixel（SIL OFL 1.1）、Press Start 2P（SIL OFL 1.1）、Montserrat（SIL OFL 1.1），全文见 `LICENSES/`。
+
+### 像素清晰（image-rendering: pixelated）
+
+所有会出现图片的地方都有这个开关，用于像素风素材放大后保持硬边：
+
+| 位置 | 说明 |
+| --- | --- |
+| 壁纸（图片模式） | 平铺/放大后不糊 |
+| 图标（侧栏面板行） | 上传的 PNG / SVG 保持像素边缘 |
+| 部件（产品图标） | 同上，含染色后的 mask 渲染 |
+| 装饰（文字旁图标） | 图片或染色图标 |
+| 品牌（侧栏标识 / 新会话页标识） | 内置字标与上传图片 |
+
+关闭时回落到浏览器默认插值（`image-rendering: auto`）。

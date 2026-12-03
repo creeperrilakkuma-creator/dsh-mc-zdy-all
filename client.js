@@ -787,7 +787,7 @@ window.__ModuleLoader__.load({
         modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
         active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
         panels: {},
-        panelActive: { enabled: false, color: '#4f8ff7', iconColor: '', strength: 0.22, text: '' },
+        panelActive: { enabled: false, color: '#4f8ff7', iconColor: '', strength: 0.22, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -919,6 +919,10 @@ window.__ModuleLoader__.load({
         if (typeof pa.iconColor === 'string') out.panelActive.iconColor = pa.iconColor.slice(0, 80)
         if (typeof pa.text === 'string') out.panelActive.text = pa.text.slice(0, 80)
         if (typeof pa.strength === 'number' && Number.isFinite(pa.strength)) out.panelActive.strength = clamp(pa.strength, 0, 1)
+        if (typeof pa.image === 'string') out.panelActive.image = pa.image.slice(0, 4000000)
+        if (['height', 'cover', 'contain', 'tile'].includes(pa.fit)) out.panelActive.fit = pa.fit
+        if (typeof pa.zoom === 'number' && Number.isFinite(pa.zoom)) out.panelActive.zoom = clamp(pa.zoom, 0.01, 4)
+        if (typeof pa.pixelated === 'boolean') out.panelActive.pixelated = pa.pixelated
       }
       if (raw.panels && typeof raw.panels === 'object' && !Array.isArray(raw.panels)) {
         for (const [id, entry] of Object.entries(raw.panels)) {
@@ -1751,7 +1755,7 @@ window.__ModuleLoader__.load({
       }
       const lines = [
         row + ' { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
-          + (text !== '' ? ' color: ' + text + ' !important;' : '') + paint + ' }',
+          + (text !== '' ? ' color: ' + text + ' !important;' : '') + paint + ' }', + paint
       ]
       if (icon !== '') {
         lines.push(row + ' [data-dshui-deco]::before, ' + row + '[data-dshui-deco]::before { color: ' + icon + ' !important; background-color: ' + icon + ' !important; }')
@@ -1779,7 +1783,17 @@ window.__ModuleLoader__.load({
       const text = typeof pa.text === 'string' ? pa.text : ''
       const wrapper = 'body[data-dshui-studio="on"] div[class*="panelEntry"][class*="panelEntryActive"]'
       const lines = []
-      const body = (tint) => ' background-color: color-mix(in srgb, ' + tint + ' ' + Math.round(strength * 100) + '%, transparent) !important;'
+      const image = typeof pa.image === 'string' ? pa.image.trim() : ''
+      const zoom = clamp(typeof pa.zoom === 'number' ? pa.zoom : 1, 0.01, 4)
+      // Height-first sizing keeps the picture inside the sidebar entry.
+      const paint = image === ''
+        ? ''
+        : ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
+          + ' background-size: ' + (pa.fit === 'cover' ? 'cover' : pa.fit === 'contain' ? 'contain' : 'auto calc(100% * ' + zoom + ')') + ';'
+          + ' background-repeat: ' + (pa.fit === 'tile' ? 'repeat-x' : 'no-repeat') + ';'
+          + ' background-position: center;'
+          + (pa.pixelated === true ? ' image-rendering: pixelated;' : '')
+      const body = (tint) => ' background-color: color-mix(in srgb, ' + tint + ' ' + Math.round(strength * 100) + '%, transparent) !important;' + paint
         + (text !== '' ? ' color: ' + text + ' !important;' : '')
       lines.push(wrapper + ' {' + body(color) + ' }')
       if (icon !== '') lines.push(wrapper + ' svg, ' + wrapper + ' [data-dshui-deco]::before { color: ' + icon + ' !important; }')
@@ -1922,7 +1936,8 @@ window.__ModuleLoader__.load({
       pluginListTitle: 'Plugin settings',
       pluginListNote: 'One row per sidebar entry. Give any of them its own tint; empty means it follows the colour above.',
       pluginPerColor: 'Own tint',
-      pluginNone: 'No sidebar entry discovered yet.',
+      pluginNone: 'No sidebar entry discovered yet.'
+,
       activeImage: 'Row picture',
       activeUpload: 'Upload picture',
       activeClear: 'Clear picture',
@@ -2150,7 +2165,8 @@ window.__ModuleLoader__.load({
       pluginListTitle: '插件设置',
       pluginListNote: '每个侧栏条目一行。可以单独给它设颜色；留空则跟随上面的默认色。',
       pluginPerColor: '单独配色',
-      pluginNone: '还没有发现侧栏条目。',
+      pluginNone: '还没有发现侧栏条目。'
+,
       activeImage: '行内图片',
       activeUpload: '上传图片',
       activeClear: '清除图片',
@@ -4180,6 +4196,16 @@ window.__ModuleLoader__.load({
       const list = catalog.filter((row) => row !== null && row !== undefined && typeof row.id === 'string' && row.id !== '')
       const map = cfg.panels !== undefined ? cfg.panels : {}
       const setPanelActive = (patch) => { update((draft) => { Object.assign(draft.panelActive, patch) }) }
+      const panelFileRef = useRef(null)
+      const uploadPanel = async (file) => {
+        if (!file) return
+        try {
+          const picture = await readPicture(file)
+          setPanelActive({ image: picture })
+        } catch (error) {
+          console.warn('[ui-studio] panel picture failed', error)
+        }
+      }
       const patchPanel = (id, values) => {
         update((draft) => {
           if (draft.panels === undefined) draft.panels = {}
@@ -4238,7 +4264,53 @@ window.__ModuleLoader__.load({
             label: t('pluginActiveText'),
             value: cfg.panelActive.text !== undefined ? cfg.panelActive.text : '',
             onChange: (value) => { setPanelActive({ text: value }) },
-          })),
+          }),
+          h('label', { className: 'dshui-plain-field' },
+            h('span', { className: 'dshui-inline-label' }, t('activeImage')),
+            h(StudioField, {
+              value: cfg.panelActive.image.startsWith('data:') ? '' : cfg.panelActive.image,
+              placeholder: 'https://…',
+              onChange: (event) => { setPanelActive({ image: event.currentTarget.value }) },
+              'aria-label': t('activeImage'),
+            })),
+          h('div', { className: 'dshui-actions' },
+            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (panelFileRef.current !== null) panelFileRef.current.click() } }, t('activeUpload')),
+            h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setPanelActive({ image: '' }) } }, t('activeClear'))),
+          h('input', {
+            ref: panelFileRef,
+            type: 'file',
+            accept: 'image/*',
+            style: { display: 'none' },
+            onChange: (event) => {
+              const target = event.currentTarget
+              const file = target.files && target.files[0]
+              target.value = ''
+              void uploadPanel(file)
+            },
+          }),
+          h('div', { className: 'dshui-choice' },
+            h('span', { className: 'dshui-choice-label' }, t('activeFit')),
+            h(Choice, {
+              items: [{ value: 'height', label: t('fitHeight') }, { value: 'cover', label: t('fitCover') }, { value: 'contain', label: t('fitContain') }, { value: 'tile', label: t('fitTile') }],
+              value: cfg.panelActive.fit,
+              onChange: (value) => { setPanelActive({ fit: value }) },
+            })),
+          h(Slider, {
+            label: t('activeZoom'),
+            min: 0.01,
+            max: 4,
+            step: 0.01,
+            value: cfg.panelActive.zoom,
+            display: Math.round(cfg.panelActive.zoom * 100) + '%',
+            onChange: (value) => { setPanelActive({ zoom: value }) },
+          }),
+          h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+            h(StudioSwitch, {
+              checked: cfg.panelActive.pixelated === true,
+              label: t('iconPixelated'),
+              onChange: (next) => { setPanelActive({ pixelated: next }) },
+            }))),
         h(Section, { title: t('pluginListTitle'), note: t('pluginListNote'), onReset: () => { resetAt(['panels']) }, resetTitle: t('resetDefault') },
           rows.length === 0 ? h('p', { className: 'dshui-hint' }, t('pluginNone')) : null,
           rows))

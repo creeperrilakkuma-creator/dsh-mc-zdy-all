@@ -1068,6 +1068,8 @@ window.__ModuleLoader__.load({
      */
     let decoState = { rules: {}, presets: {}, last: {} }
     let decoScan = null
+    /** Assigned by apply(): re-marks the sidebar entry that is currently open. */
+    let panelScan = null
     const decoListeners = new Set()
 
     function subscribeDeco(listener) {
@@ -1783,7 +1785,7 @@ window.__ModuleLoader__.load({
       const strength = clamp(typeof pa.strength === 'number' ? pa.strength : 0.22, 0, 1)
       const icon = typeof pa.iconColor === 'string' ? pa.iconColor : ''
       const text = typeof pa.text === 'string' ? pa.text : ''
-      const wrapper = 'body[data-dshui-studio="on"] div[class*="panelEntry"][class*="panelEntryActive"]'
+      const wrapper = 'body[data-dshui-studio="on"] div[data-dshui-panel-active]'
       const lines = []
       const image = typeof pa.image === 'string' ? pa.image.trim() : ''
       const zoom = clamp(typeof pa.zoom === 'number' ? pa.zoom : 1, 0.01, 4)
@@ -1805,7 +1807,7 @@ window.__ModuleLoader__.load({
         if (typeof entry.color !== 'string' || entry.color === '') continue
         if (entry.enabled === false) continue
         const label = typeof entry.label === 'string' && entry.label !== '' ? entry.label : id
-        lines.push(wrapper + ':has(> button[aria-label=' + cssString(label) + ']) { background-color: '
+        lines.push('body[data-dshui-studio="on"] div[data-dshui-panel-active=' + cssString(id) + '] { background-color: '
           + 'color-mix(in srgb, ' + entry.color + ' ' + Math.round(strength * 100) + '%, transparent) !important; }')
       }
       return lines.join('\n')
@@ -1947,9 +1949,9 @@ window.__ModuleLoader__.load({
       pluginFound: 'Sidebar entries found:',
       pluginRescan: 'Rescan',
       pluginAutoNote: 'A plugin added later shows up here on its own — no rescan needed in practice.',
-      pluginActiveTitle: 'Highlight the entry I opened',
-      pluginActiveHint: 'Tints the sidebar row of the plugin panel currently open, and can recolour its glyph.',
-      pluginActiveEnable: 'Highlight the open panel',
+      pluginActiveTitle: 'Entry settings',
+      pluginActiveHint: 'Tint, picture and glyph colour for the sidebar entry you have open.',
+      pluginActiveEnable: 'Apply to the open entry',
       pluginActiveColor: 'Row tint',
       pluginActiveIcon: 'Glyph colour',
       pluginActiveText: 'Text colour',
@@ -2178,9 +2180,9 @@ window.__ModuleLoader__.load({
       pluginFound: '已发现侧栏条目：',
       pluginRescan: '重新扫描',
       pluginAutoNote: '后来装上的插件会自动出现在这里，通常不需要手动重扫。',
-      pluginActiveTitle: '高亮我打开的那个条目',
-      pluginActiveHint: '给当前打开的面板在侧栏里的那一行上色，也可以改它图标的颜色。',
-      pluginActiveEnable: '高亮打开的面板',
+      pluginActiveTitle: '条目设置',
+      pluginActiveHint: '给你打开的那个侧栏条目上色、加图片，也可以改它图标的颜色。',
+      pluginActiveEnable: '应用到打开的条目',
       pluginActiveColor: '行底色',
       pluginActiveIcon: '图标颜色',
       pluginActiveText: '文字颜色',
@@ -4773,6 +4775,49 @@ window.__ModuleLoader__.load({
             setDecoState({ rules: {}, presets: {}, last: {} })
           }
         }, 'ui-studio: decorations')
+
+        /* The open sidebar entry carries aria-current; mirror that onto an
+           attribute of our own so styling never depends on host class names. */
+        const paintActivePanel = () => {
+          const entries = document.querySelectorAll('div[class*="panelEntry"]')
+          const known = current.panels !== undefined ? current.panels : {}
+          for (const entry of entries) entry.removeAttribute('data-dshui-panel-active')
+          for (const entry of entries) {
+            const row = entry.querySelector('button[aria-current="page"]')
+            if (row === null) continue
+            const label = row.getAttribute('aria-label')
+            if (label === null) continue
+            let id = label
+            for (const [key, value] of Object.entries(known)) {
+              if (value !== null && typeof value === 'object' && value.label === label) { id = key; break }
+            }
+            entry.setAttribute('data-dshui-panel-active', id)
+            break
+          }
+        }
+        panelScan = paintActivePanel
+        ctx.effect(() => {
+          if (current.panelActive === undefined || current.panelActive.enabled !== true) return
+          let timer = 0
+          const run = () => {
+            timer = 0
+            try { paintActivePanel() } catch (error) { console.warn('[ui-studio] panel highlight failed', error) }
+          }
+          const schedule = () => {
+            if (timer !== 0) return
+            timer = window.setTimeout(run, 80)
+          }
+          const observer = new MutationObserver(schedule)
+          observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] })
+          const offStore = subscribe(schedule)
+          run()
+          return () => {
+            offStore()
+            observer.disconnect()
+            if (timer !== 0) window.clearTimeout(timer)
+            for (const entry of document.querySelectorAll('div[data-dshui-panel-active]')) entry.removeAttribute('data-dshui-panel-active')
+          }
+        }, 'ui-studio: panel highlight')
 
         /* Self-check: whenever the host reports a sidebar entry we have never
            seen, write a settings row for it so it is customisable at once. */

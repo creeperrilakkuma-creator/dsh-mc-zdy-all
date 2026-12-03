@@ -785,7 +785,7 @@ window.__ModuleLoader__.load({
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
         modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
-        active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '' },
+        active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1 },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -905,6 +905,9 @@ window.__ModuleLoader__.load({
         if (typeof a.iconColor === 'string') out.active.iconColor = a.iconColor.slice(0, 80)
         if (typeof a.text === 'string') out.active.text = a.text.slice(0, 80)
         if (typeof a.strength === 'number' && Number.isFinite(a.strength)) out.active.strength = clamp(a.strength, 0, 1)
+        if (typeof a.image === 'string') out.active.image = a.image.slice(0, 4000000)
+        if (['height', 'cover', 'contain', 'tile'].includes(a.fit)) out.active.fit = a.fit
+        if (typeof a.zoom === 'number' && Number.isFinite(a.zoom)) out.active.zoom = clamp(a.zoom, 0.01, 4)
       }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
@@ -1709,9 +1712,24 @@ window.__ModuleLoader__.load({
       const text = typeof a.text === 'string' ? a.text : ''
       const icon = typeof a.iconColor === 'string' ? a.iconColor : ''
       const row = 'body[data-dshui-studio="on"] [data-row-key^="session:"][aria-selected="true"]'
+      const image = typeof a.image === 'string' ? a.image.trim() : ''
+      const zoom = clamp(typeof a.zoom === 'number' ? a.zoom : 1, 0.01, 4)
+      // Every size below is a multiple of the row height, so the picture can
+      // never outgrow the row it sits in.
+      let paint = ''
+      if (image !== '') {
+        const size = a.fit === 'cover'
+          ? 'cover'
+          : a.fit === 'contain'
+            ? 'contain'
+            : 'auto calc(100% * ' + zoom + ')'
+        const repeat = a.fit === 'tile' ? 'repeat-x' : 'no-repeat'
+        paint = ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
+          + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
+      }
       const lines = [
         row + ' { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
-          + (text !== '' ? ' color: ' + text + ' !important;' : '') + ' }',
+          + (text !== '' ? ' color: ' + text + ' !important;' : '') + paint + ' }',
       ]
       if (icon !== '') {
         lines.push(row + ' [data-dshui-deco]::before, ' + row + '[data-dshui-deco]::before { color: ' + icon + ' !important; background-color: ' + icon + ' !important; }')
@@ -1829,6 +1847,12 @@ window.__ModuleLoader__.load({
       activeIcon: 'Icon colour',
       activeText: 'Text colour',
       activeStrength: 'Tint strength',
+      activeImage: 'Row picture',
+      activeUpload: 'Upload picture',
+      activeClear: 'Clear picture',
+      activeFit: 'Picture fit',
+      activeZoom: 'Picture size',
+      fitHeight: 'Match row height',
       fitCover: 'Fill',
       fitContain: 'Fit',
       fitTile: 'Tile',
@@ -2033,6 +2057,12 @@ window.__ModuleLoader__.load({
       activeIcon: '图标颜色',
       activeText: '文字颜色',
       activeStrength: '底色强度',
+      activeImage: '行内图片',
+      activeUpload: '上传图片',
+      activeClear: '清除图片',
+      activeFit: '图片适配',
+      activeZoom: '图片大小',
+      fitHeight: '跟随行高',
       fitCover: '铺满',
       fitContain: '完整显示',
       fitTile: '平铺',
@@ -3904,6 +3934,16 @@ window.__ModuleLoader__.load({
       const decor = useDecoState()
       const rules = cfg.decorations !== undefined ? cfg.decorations : []
       const setActive = (patch) => { update((draft) => { if (draft.active === undefined) draft.active = {}; Object.assign(draft.active, patch) }) }
+      const activeFileRef = useRef(null)
+      const uploadActive = async (file) => {
+        if (!file) return
+        try {
+          const picture = await readPicture(file)
+          setActive({ image: picture })
+        } catch (error) {
+          console.warn('[ui-studio] active picture failed', error)
+        }
+      }
       const setRules = (next) => { update((draft) => { draft.decorations = next }) }
       const changeRule = (id, next) => { setRules(rules.map((row) => (row.id === id ? next : row))) }
       const removeRule = (id) => { setRules(rules.filter((row) => row.id !== id)) }
@@ -3934,6 +3974,45 @@ window.__ModuleLoader__.load({
               label: t('activeEnable'),
               onChange: (next) => { setActive({ enabled: next }) },
             })),
+          h('label', { className: 'dshui-plain-field' },
+            h('span', { className: 'dshui-inline-label' }, t('activeImage')),
+            h(StudioField, {
+              value: cfg.active.image.startsWith('data:') ? '' : cfg.active.image,
+              placeholder: 'https://…',
+              onChange: (event) => { setActive({ image: event.currentTarget.value }) },
+              'aria-label': t('activeImage'),
+            })),
+          h('div', { className: 'dshui-actions' },
+            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (activeFileRef.current !== null) activeFileRef.current.click() } }, t('activeUpload')),
+            h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setActive({ image: '' }) } }, t('activeClear'))),
+          h('input', {
+            ref: activeFileRef,
+            type: 'file',
+            accept: 'image/*',
+            style: { display: 'none' },
+            onChange: (event) => {
+              const target = event.currentTarget
+              const file = target.files && target.files[0]
+              target.value = ''
+              void uploadActive(file)
+            },
+          }),
+          h('div', { className: 'dshui-choice' },
+            h('span', { className: 'dshui-choice-label' }, t('activeFit')),
+            h(Choice, {
+              items: [{ value: 'height', label: t('fitHeight') }, { value: 'cover', label: t('fitCover') }, { value: 'contain', label: t('fitContain') }, { value: 'tile', label: t('fitTile') }],
+              value: cfg.active.fit,
+              onChange: (value) => { setActive({ fit: value }) },
+            })),
+          h(Slider, {
+            label: t('activeZoom'),
+            min: 0.01,
+            max: 4,
+            step: 0.01,
+            value: cfg.active.zoom,
+            display: Math.round(cfg.active.zoom * 100) + '%',
+            onChange: (value) => { setActive({ zoom: value }) },
+          }),
           h('div', { className: 'dshui-grid two' },
             h(ColorField, {
               label: t('activeColor'),

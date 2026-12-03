@@ -3204,6 +3204,15 @@ window.__ModuleLoader__.load({
                   size: 'sm',
                   onClick: () => { patch(entry.id, { image: '' }) },
                 }, t('iconClearImage'))),
+              h(Slider, {
+                label: t('zoom'),
+                min: 0.01,
+                max: 4,
+                step: 0.01,
+                value: spec !== null && typeof spec.zoom === 'number' ? spec.zoom : 1,
+                display: Math.round((spec !== null && typeof spec.zoom === 'number' ? spec.zoom : 1) * 100) + '%',
+                onChange: (value) => { patch(entry.id, { zoom: value }) },
+              }),
               h('div', { className: 'dshui-toggle-row' },
                 h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
                 h(StudioSwitch, {
@@ -3372,6 +3381,15 @@ window.__ModuleLoader__.load({
                 size: 'sm',
                 onClick: () => { patch({ image: '' }) },
               }, t('iconClearImage'))),
+            h(Slider, {
+              label: t('zoom'),
+              min: 0.01,
+              max: 4,
+              step: 0.01,
+              value: spec.zoom !== undefined ? spec.zoom : 1,
+              display: Math.round((spec.zoom !== undefined ? spec.zoom : 1) * 100) + '%',
+              onChange: (value) => { patch({ zoom: value }) },
+            }),
             h('div', { className: 'dshui-toggle-row' },
               h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
               h(StudioSwitch, {

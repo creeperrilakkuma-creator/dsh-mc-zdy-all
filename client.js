@@ -1906,6 +1906,7 @@ window.__ModuleLoader__.load({
       activeText: 'Text colour',
       activeStrength: 'Tint strength',
       tabPlugins: 'Plugins',
+      tabSessions: 'Sessions',
       pluginSelfCheck: 'Self-check',
       pluginSelfCheckNote: 'Watches the sidebar and writes a settings row for every entry it finds, including ones added later.',
       pluginFound: 'Sidebar entries found:',
@@ -2133,6 +2134,7 @@ window.__ModuleLoader__.load({
       activeText: '文字颜色',
       activeStrength: '底色强度',
       tabPlugins: '插件',
+      tabSessions: '会话',
       pluginSelfCheck: '自检',
       pluginSelfCheckNote: '监视侧栏，为发现的每一个条目自动生成设置项，之后新增的插件也一样。',
       pluginFound: '已发现侧栏条目：',
@@ -2824,6 +2826,7 @@ window.__ModuleLoader__.load({
         { value: 'icons', label: t('tabIcons'), id: 'dshui-tab-icons', panelId: 'dshui-panel-icons' },
         { value: 'parts', label: t('tabParts'), id: 'dshui-tab-parts', panelId: 'dshui-panel-parts' },
         { value: 'decorations', label: t('tabDecorations'), id: 'dshui-tab-decorations', panelId: 'dshui-panel-decorations' },
+        { value: 'sessions', label: t('tabSessions'), id: 'dshui-tab-sessions', panelId: 'dshui-panel-sessions' },
         { value: 'brand', label: t('tabBrand'), id: 'dshui-tab-brand', panelId: 'dshui-panel-brand' },
         { value: 'plugins', label: t('tabPlugins'), id: 'dshui-tab-plugins', panelId: 'dshui-panel-plugins' },
         { value: 'layout', label: t('tabLayout'), id: 'dshui-tab-layout', panelId: 'dshui-panel-layout' },
@@ -2837,6 +2840,7 @@ window.__ModuleLoader__.load({
       else if (tab === 'icons') body = h(IconsTab, { cfg, t })
       else if (tab === 'parts') body = h(PartsTab, { cfg, t })
       else if (tab === 'decorations') body = h(DecorationsTab, { cfg, t })
+      else if (tab === 'sessions') body = h(SessionsTab, { cfg, t })
       else if (tab === 'brand') body = h(BrandTab, { cfg, t })
       else if (tab === 'plugins') body = h(PluginsTab, { cfg, t })
       else if (tab === 'layout') body = h(LayoutTab, { cfg, t })
@@ -4027,17 +4031,6 @@ window.__ModuleLoader__.load({
       const t = props.t
       const decor = useDecoState()
       const rules = cfg.decorations !== undefined ? cfg.decorations : []
-      const setActive = (patch) => { update((draft) => { if (draft.active === undefined) draft.active = {}; Object.assign(draft.active, patch) }) }
-      const activeFileRef = useRef(null)
-      const uploadActive = async (file) => {
-        if (!file) return
-        try {
-          const picture = await readPicture(file)
-          setActive({ image: picture })
-        } catch (error) {
-          console.warn('[ui-studio] active picture failed', error)
-        }
-      }
       const setRules = (next) => { update((draft) => { draft.decorations = next }) }
       const changeRule = (id, next) => { setRules(rules.map((row) => (row.id === id ? next : row))) }
       const removeRule = (id) => { setRules(rules.filter((row) => row.id !== id)) }
@@ -4059,6 +4052,44 @@ window.__ModuleLoader__.load({
       const presetCounts = DECO_TARGETS.filter((target) => target.selector !== '')
         .map((target) => t('decoTarget.' + target.id) + ' ' + String(decor.presets[target.id] !== undefined ? decor.presets[target.id] : 0))
         .join(' · ')
+      return h(React.Fragment, null,
+        h(Section, { title: t('decoTitle'), note: t('decoHint'), onReset: () => { resetAt(['decorations']) }, resetTitle: t('resetDefault') },
+          h('div', { className: 'dshui-deco-counts' },
+            h('span', { className: 'dshui-hint' }, t('decoNow') + ' ' + presetCounts),
+            h(StudioButton, {
+              variant: 'outline',
+              size: 'sm',
+              onClick: () => { if (typeof decoScan === 'function') decoScan() },
+            }, t('decoRescan'))),
+          rules.length === 0 ? h('p', { className: 'dshui-hint' }, t('decoEmpty')) : null,
+          rules.map((rule) => h(DecoCard, {
+            key: rule.id,
+            rule,
+            t,
+            onChange: (next) => { changeRule(rule.id, next) },
+            onRemove: () => { removeRule(rule.id) },
+          })),
+          h('div', { className: 'dshui-actions' },
+            h(StudioButton, { variant: 'primary', size: 'sm', onClick: addRule }, t('decoAdd')))))
+    }
+
+    /** Every sidebar entry the host reports, with its own colour. */
+
+    /** The session list: highlight whatever row the reader has open. */
+    function SessionsTab(props) {
+      const cfg = props.cfg
+      const t = props.t
+      const setActive = (patch) => { update((draft) => { if (draft.active === undefined) draft.active = {}; Object.assign(draft.active, patch) }) }
+      const activeFileRef = useRef(null)
+      const uploadActive = async (file) => {
+        if (!file) return
+        try {
+          const picture = await readPicture(file)
+          setActive({ image: picture })
+        } catch (error) {
+          console.warn('[ui-studio] active picture failed', error)
+        }
+      }
       return h(React.Fragment, null,
         h(Section, { title: t('activeTitle'), note: t('activeHint'), onReset: () => { resetAt(['active']) }, resetTitle: t('resetDefault') },
           h('div', { className: 'dshui-toggle-row' },
@@ -4139,27 +4170,9 @@ window.__ModuleLoader__.load({
             value: cfg.active.text !== undefined ? cfg.active.text : '',
             onChange: (value) => { setActive({ text: value }) },
           })),
-        h(Section, { title: t('decoTitle'), note: t('decoHint'), onReset: () => { resetAt(['decorations']) }, resetTitle: t('resetDefault') },
-          h('div', { className: 'dshui-deco-counts' },
-            h('span', { className: 'dshui-hint' }, t('decoNow') + ' ' + presetCounts),
-            h(StudioButton, {
-              variant: 'outline',
-              size: 'sm',
-              onClick: () => { if (typeof decoScan === 'function') decoScan() },
-            }, t('decoRescan'))),
-          rules.length === 0 ? h('p', { className: 'dshui-hint' }, t('decoEmpty')) : null,
-          rules.map((rule) => h(DecoCard, {
-            key: rule.id,
-            rule,
-            t,
-            onChange: (next) => { changeRule(rule.id, next) },
-            onRemove: () => { removeRule(rule.id) },
-          })),
-          h('div', { className: 'dshui-actions' },
-            h(StudioButton, { variant: 'primary', size: 'sm', onClick: addRule }, t('decoAdd')))))
+      )
     }
 
-    /** Every sidebar entry the host reports, with its own colour. */
     function PluginsTab(props) {
       const cfg = props.cfg
       const t = props.t

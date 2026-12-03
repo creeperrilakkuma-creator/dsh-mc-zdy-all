@@ -780,10 +780,11 @@ window.__ModuleLoader__.load({
           scrim: 0.35,
           glass: 0.62,
           tint: '',
+          zoom: 1,
         },
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
-        modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8 },
+        modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -812,6 +813,7 @@ window.__ModuleLoader__.load({
       if (BACKDROPS.includes(raw.backdrop)) out.backdrop = raw.backdrop
       if (typeof raw.backdropColor === 'string') out.backdropColor = raw.backdropColor.slice(0, 80)
       if (typeof raw.pixelated === 'boolean') out.pixelated = raw.pixelated
+      if (typeof raw.zoom === 'number' && Number.isFinite(raw.zoom)) out.zoom = clamp(raw.zoom, 0.01, 4)
       return out
     }
 
@@ -862,6 +864,7 @@ window.__ModuleLoader__.load({
         }
         if (typeof w.tint === 'string') out.wallpaper.tint = w.tint
         if (typeof w.pixelated === 'boolean') out.wallpaper.pixelated = w.pixelated
+        if (typeof w.zoom === 'number' && Number.isFinite(w.zoom)) out.wallpaper.zoom = clamp(w.zoom, 0.01, 4)
       }
       if (raw.fonts && typeof raw.fonts === 'object') {
         const f = raw.fonts
@@ -892,6 +895,7 @@ window.__ModuleLoader__.load({
         if (typeof m.size === 'boolean') out.modal.size = m.size
         if (typeof m.width === 'number' && Number.isFinite(m.width)) out.modal.width = clamp(m.width, 0.4, 1)
         if (typeof m.height === 'number' && Number.isFinite(m.height)) out.modal.height = clamp(m.height, 0.4, 1)
+        if (typeof m.zoom === 'number' && Number.isFinite(m.zoom)) out.modal.zoom = clamp(m.zoom, 0.01, 4)
       }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
@@ -908,6 +912,7 @@ window.__ModuleLoader__.load({
           entry.gap = typeof item.gap === 'number' ? clamp(item.gap, 0, 24) : 6
           entry.tint = typeof item.tint === 'string' ? item.tint.slice(0, 80) : ''
           entry.pixelated = item.pixelated === true
+          entry.zoom = typeof item.zoom === 'number' && Number.isFinite(item.zoom) ? clamp(item.zoom, 0.01, 4) : 1
           if (entry.emoji !== '' || entry.image !== '') out.decorations.push(entry)
         }
       }
@@ -917,7 +922,8 @@ window.__ModuleLoader__.load({
           const entry = {}
           if (typeof spec.tint === 'string' && spec.tint !== '') entry.tint = spec.tint.slice(0, 80)
           if (typeof spec.asset === 'string' && spec.asset !== '') entry.asset = spec.asset.slice(0, 200000)
-          if (typeof spec.scale === 'number' && Number.isFinite(spec.scale)) entry.scale = clamp(spec.scale, 0.5, 2)
+          if (typeof spec.scale === 'number' && Number.isFinite(spec.scale)) entry.scale = clamp(spec.scale, 0.01, 4)
+          if (typeof spec.zoom === 'number' && Number.isFinite(spec.zoom)) entry.zoom = clamp(spec.zoom, 0.01, 4)
           if (spec.hidden === true) entry.hidden = true
           if (spec.pixelated === true) entry.pixelated = true
           if (Object.keys(entry).length > 0) out.glyphs[glyph] = entry
@@ -1418,7 +1424,7 @@ window.__ModuleLoader__.load({
         '  opacity: ' + (isImage ? w.opacity : 1) + ';',
         '  filter: ' + blur + ';',
         '  image-rendering: ' + (isImage && w.pixelated === true ? 'pixelated' : 'auto') + ';',
-        '  transform: scale(' + (isImage && w.blur > 0 ? 1.02 : 1) + ');',
+        '  transform: scale(' + (((isImage && w.blur > 0) ? 1.02 : 1) * (typeof w.zoom === 'number' ? w.zoom : 1)) + ');',
         '}',
         'html::after {',
         '  content: "";',
@@ -1606,8 +1612,9 @@ window.__ModuleLoader__.load({
             rules.push(selector + ' > :is(use, path, circle, rect, line, polyline, polygon, g) { visibility: hidden; }')
           }
         }
-        if (typeof spec.scale === 'number' && spec.scale !== 1) {
-          rules.push(selector + ' { transform: scale(' + spec.scale + '); }')
+        const zoom = typeof spec.zoom === 'number' ? spec.zoom : (typeof spec.scale === 'number' ? spec.scale : 1)
+        if (zoom !== 1) {
+          rules.push(selector + ' { transform: scale(' + zoom + '); }')
         }
       }
       return rules.join('\n')
@@ -1642,8 +1649,9 @@ window.__ModuleLoader__.load({
             ? ' background-image: url("' + source + '"); background-size: contain; background-repeat: no-repeat; background-position: center;'
             : ' -webkit-mask: url("' + source + '") center / contain no-repeat; mask: url("' + source + '") center / contain no-repeat;'
           const crisp = rule.pixelated === true ? ' image-rendering: pixelated;' : ''
+          const zoom = rule.zoom !== undefined && rule.zoom !== 1 ? ' transform: scale(' + rule.zoom + ');' : ''
           lines.push(selector + ' { content: ""; display: inline-block; flex: none; pointer-events: none;'
-            + ' width: ' + size + 'px; height: ' + size + 'px; vertical-align: -0.15em; ' + margin + paint + tint + crisp + ' }')
+            + ' width: ' + size + 'px; height: ' + size + 'px; vertical-align: -0.15em; ' + margin + paint + tint + crisp + zoom + ' }')
         } else {
           lines.push(selector + ' { content: ' + cssString(emoji) + '; display: inline-block; flex: none; pointer-events: none;'
             + ' font-size: ' + size + 'px; line-height: 1; vertical-align: -0.12em; ' + margin + ' }')
@@ -1666,7 +1674,7 @@ window.__ModuleLoader__.load({
       const repeat = m.fit === 'tile' ? 'repeat' : 'no-repeat'
       const selector = 'body[data-dshui-studio="on"] :is([role="dialog"], [aria-modal="true"])'
       const paint = image !== ''
-        ? ' background-image: url("' + image.replace(/"/g, '\\"') + '"); background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
+        ? ' background-image: url("' + image.replace(/"/g, '\\"') + '"); background-size: ' + (m.zoom !== undefined && m.zoom !== 1 ? 'calc(100% * ' + m.zoom + ')' : size) + '; background-repeat: ' + repeat + '; background-position: center;'
         : ''
       const blur = typeof m.blur === 'number' && m.blur > 0 ? ' backdrop-filter: blur(' + (m.blur * 18).toFixed(1) + 'px);' : ''
       const boxW = clamp(typeof m.width === 'number' ? m.width : 0.72, 0.4, 1)
@@ -1779,6 +1787,7 @@ window.__ModuleLoader__.load({
       modalClear: 'Clear image',
       modalFit: 'Fit',
       resetDefault: 'Reset to default',
+      zoom: 'Image size',
       langTitle: 'Interface language',
       langHint: 'Switch the studio itself between languages. The rest of Harness keeps following its own setting.',
       langAuto: 'Follow the interface',
@@ -1972,6 +1981,7 @@ window.__ModuleLoader__.load({
       modalClear: '清除图片',
       modalFit: '适配',
       resetDefault: '恢复默认',
+      zoom: '图片大小',
       langTitle: '界面语言',
       langHint: '只切换工坊自身的语言，Harness 其余部分仍跟随它自己的设置。',
       langAuto: '跟随界面',
@@ -2458,6 +2468,7 @@ window.__ModuleLoader__.load({
         flex: 'none',
         lineHeight: 0,
         color: spec.tint !== undefined && spec.tint !== '' ? spec.tint : ACCENT,
+        transform: typeof spec.zoom === 'number' && spec.zoom !== 1 ? 'scale(' + spec.zoom + ')' : undefined,
       }
       if (backdrop === 'tile') {
         style.background = fill
@@ -2931,6 +2942,7 @@ window.__ModuleLoader__.load({
               label: t('iconPixelated'),
               onChange: (next) => { setWall({ pixelated: next }) },
             })))
+          extras.push(h(Slider, { key: 'zoom', label: t('zoom'), min: 0.01, max: 4, step: 0.01, value: w.zoom !== undefined ? w.zoom : 1, display: Math.round((w.zoom !== undefined ? w.zoom : 1) * 100) + '%', onChange: (value) => { setWall({ zoom: value }) } }))
           extras.push(h('div', { key: 'choices', className: 'dshui-choice-row' },
             h('div', { className: 'dshui-choice' },
               h('span', { className: 'dshui-choice-label' }, t('fit')),
@@ -3599,6 +3611,7 @@ window.__ModuleLoader__.load({
         const tint = spec !== null && spec.tint !== undefined ? spec.tint : ''
         const asset = spec !== null && spec.asset !== undefined ? spec.asset : ''
         const scale = spec !== null && spec.scale !== undefined ? spec.scale : 1
+        const zoomFactor = spec !== null && typeof spec.zoom === 'number' ? spec.zoom : (spec !== null && typeof spec.scale === 'number' ? spec.scale : 1)
         const hidden = spec !== null && spec.hidden === true
 
         editor = h('div', { className: 'dshui-icon-editor is-plain' },
@@ -3635,13 +3648,13 @@ window.__ModuleLoader__.load({
             h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (fileRef.current !== null) fileRef.current.click() } }, t('partsUpload')),
             h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patch(selected, { asset: '' }) } }, t('partsClear'))),
           h(Slider, {
-            label: t('partsScale'),
-            min: 0.5,
-            max: 2,
-            step: 0.05,
-            value: scale,
-            display: Math.round(scale * 100) + '%',
-            onChange: (value) => { patch(selected, { scale: value }) },
+            label: t('zoom'),
+            min: 0.01,
+            max: 4,
+            step: 0.01,
+            value: zoomFactor,
+            display: Math.round(zoomFactor * 100) + '%',
+            onChange: (value) => { patch(selected, { zoom: value }) },
           }),
           h('div', { className: 'dshui-toggle-row' },
             h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
@@ -3784,6 +3797,15 @@ window.__ModuleLoader__.load({
             label: t('iconPixelated'),
             onChange: (next) => { change({ pixelated: next }) },
           })),
+        h(Slider, {
+          label: t('zoom'),
+          min: 0.01,
+          max: 4,
+          step: 0.01,
+          value: rule.zoom !== undefined ? rule.zoom : 1,
+          display: Math.round(rule.zoom !== undefined ? rule.zoom : 1 * 100) + '%',
+          onChange: (value) => { change({ zoom: value }) },
+        }),
         h(Slider, {
           label: t('decoSize'),
           min: 8,
@@ -3945,6 +3967,15 @@ window.__ModuleLoader__.load({
             value: cfg.modal.blur,
             display: Math.round(cfg.modal.blur * 100) + '%',
             onChange: (value) => { setModal({ blur: value }) },
+          }),
+          h(Slider, {
+            label: t('zoom'),
+            min: 0.01,
+            max: 4,
+            step: 0.01,
+            value: cfg.modal.zoom !== undefined ? cfg.modal.zoom : 1,
+            display: Math.round(cfg.modal.zoom !== undefined ? cfg.modal.zoom : 1 * 100) + '%',
+            onChange: (value) => { setModal({ zoom: value }) },
           }),
           h('label', { className: 'dshui-plain-field' },
             h('span', { className: 'dshui-inline-label' }, t('modalImage')),

@@ -1758,7 +1758,7 @@ window.__ModuleLoader__.load({
       upload: 'Upload image',
       clearImage: 'Clear image',
       imageAddress: 'Image address',
-      imageHint: 'http(s) or data: URL. A local upload stays in this browser only.',
+      imageHint: 'http(s) or data: URL. A local upload stays in this browser only. Animated GIF, WebP and APNG files keep their frames.',
       fit: 'Fill mode',
       position: 'Position',
       opacity: 'Image opacity',
@@ -1951,7 +1951,7 @@ window.__ModuleLoader__.load({
       upload: '上传图片',
       clearImage: '清除图片',
       imageAddress: '图片地址',
-      imageHint: '支持 http(s) 或 data: 地址；本地上传只存在这个浏览器里。',
+      imageHint: '支持 http(s) 或 data: 地址；本地上传只存在这个浏览器里。GIF、WebP、APNG 动图会保留帧动画。',
       fit: '填充方式',
       position: '位置',
       opacity: '图片透明度',
@@ -2798,8 +2798,7 @@ window.__ModuleLoader__.load({
       const upload = async (file) => {
         if (!file) return
         try {
-          const raw = await readFileAsDataUrl(file)
-          const shrunk = await shrinkImage(raw, 2560)
+          const shrunk = await readWallpaper(file)
           setWall({ kind: 'image', image: shrunk })
           props.flash(t('uploading'))
         } catch (error) {
@@ -3041,6 +3040,43 @@ window.__ModuleLoader__.load({
       })
     }
 
+    /** True when the data URL carries frames (GIF, WebP, APNG, AVIF). */
+    function isAnimatedPicture(dataUrl) {
+      if (dataUrl.startsWith('data:image/gif')) return true
+      if (dataUrl.startsWith('data:image/webp')) return true
+      if (dataUrl.startsWith('data:image/avif')) return true
+      if (dataUrl.startsWith('data:image/png')) {
+        const comma = dataUrl.indexOf(',')
+        if (comma < 0 || typeof atob !== 'function') return false
+        try { return atob(dataUrl.slice(comma + 1)).includes('acTL') } catch { return false }
+      }
+      return false
+    }
+
+    /**
+     * Read a picked picture. Animated files keep every frame — rasterising them
+     * through a canvas would keep only the first one — so they are stored as
+     * picked; still pictures are shrunk as before.
+     */
+    async function readPicture(file) {
+      const raw = await readFileAsDataUrl(file)
+      if (isAnimatedPicture(raw)) {
+        if (raw.length > 4200000) console.warn('[ui-studio] animated picture is large; localStorage may reject it')
+        return raw
+      }
+      return await shrinkIcon(raw)
+    }
+
+    /** Wallpaper picks follow the same rule, with the wallpaper-sized cap. */
+    async function readWallpaper(file) {
+      const raw = await readFileAsDataUrl(file)
+      if (isAnimatedPicture(raw)) {
+        if (raw.length > 4200000) console.warn('[ui-studio] animated wallpaper is large; localStorage may reject it')
+        return raw
+      }
+      return await shrinkImage(raw, 2560)
+    }
+
     function IconsTab(props) {
       const cfg = props.cfg
       const t = props.t
@@ -3067,8 +3103,7 @@ window.__ModuleLoader__.load({
       const upload = async (file) => {
         if (!file || uploadTarget === '') return
         try {
-          const raw = await readFileAsDataUrl(file)
-          const small = await shrinkIcon(raw)
+          const small = await readPicture(file)
           patch(uploadTarget, { kind: 'image', image: small })
         } catch (error) {
           console.warn('[ui-studio] icon image failed', error)
@@ -3243,8 +3278,7 @@ window.__ModuleLoader__.load({
       const upload = async (file) => {
         if (!file) return
         try {
-          const raw = await readFileAsDataUrl(file)
-          const small = await shrinkIcon(raw)
+          const small = await readPicture(file)
           patch({ kind: 'image', image: small })
         } catch (error) {
           console.warn('[ui-studio] icon image failed', error)
@@ -3528,8 +3562,7 @@ window.__ModuleLoader__.load({
       const upload = async (file) => {
         if (!file || selected === '') return
         try {
-          const raw = await readFileAsDataUrl(file)
-          const small = await shrinkIcon(raw)
+          const small = await readPicture(file)
           patch(selected, { asset: small })
         } catch (error) {
           console.warn('[ui-studio] part image failed', error)
@@ -3649,8 +3682,7 @@ window.__ModuleLoader__.load({
       const upload = async (file) => {
         if (!file) return
         try {
-          const raw = await readFileAsDataUrl(file)
-          const small = await shrinkIcon(raw)
+          const small = await readPicture(file)
           change({ image: small })
         } catch (error) {
           console.warn('[ui-studio] decoration image failed', error)
@@ -3828,8 +3860,7 @@ window.__ModuleLoader__.load({
       const uploadModal = async (file) => {
         if (!file) return
         try {
-          const raw = await readFileAsDataUrl(file)
-          const small = await shrinkIcon(raw)
+          const small = await readPicture(file)
           setModal({ image: small })
         } catch (error) {
           console.warn('[ui-studio] modal image failed', error)

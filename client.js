@@ -786,6 +786,8 @@ window.__ModuleLoader__.load({
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
         modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
         active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
+        panels: {},
+        panelActive: { enabled: false, color: '#4f8ff7', iconColor: '', strength: 0.22, text: '' },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -909,6 +911,23 @@ window.__ModuleLoader__.load({
         if (['height', 'cover', 'contain', 'tile'].includes(a.fit)) out.active.fit = a.fit
         if (typeof a.zoom === 'number' && Number.isFinite(a.zoom)) out.active.zoom = clamp(a.zoom, 0.01, 4)
         if (typeof a.pixelated === 'boolean') out.active.pixelated = a.pixelated
+      }
+      if (raw.panelActive !== null && typeof raw.panelActive === 'object' && !Array.isArray(raw.panelActive)) {
+        const pa = raw.panelActive
+        if (typeof pa.enabled === 'boolean') out.panelActive.enabled = pa.enabled
+        if (typeof pa.color === 'string') out.panelActive.color = pa.color.slice(0, 80)
+        if (typeof pa.iconColor === 'string') out.panelActive.iconColor = pa.iconColor.slice(0, 80)
+        if (typeof pa.text === 'string') out.panelActive.text = pa.text.slice(0, 80)
+        if (typeof pa.strength === 'number' && Number.isFinite(pa.strength)) out.panelActive.strength = clamp(pa.strength, 0, 1)
+      }
+      if (raw.panels && typeof raw.panels === 'object' && !Array.isArray(raw.panels)) {
+        for (const [id, entry] of Object.entries(raw.panels)) {
+          if (!/^[A-Za-z0-9_.:-]{1,80}$/.test(id) || entry === null || typeof entry !== 'object') continue
+          const row = { label: typeof entry.label === 'string' ? entry.label.slice(0, 80) : id }
+          if (typeof entry.color === 'string' && entry.color !== '') row.color = entry.color.slice(0, 80)
+          if (entry.enabled === false) row.enabled = false
+          out.panels[id] = row
+      }
       }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
@@ -1034,6 +1053,8 @@ window.__ModuleLoader__.load({
 
     /* Discovered sidebar panel rows, published to the Icons tab. */
     let panelCatalog = []
+    /** Assigned by apply(): re-runs the sidebar scan on demand. */
+    let rescanPanels = null
     /**
      * Decoration diagnostics: live counts per rule, candidate counts per
      * preset, and the last non-zero hit per rule (menus and popovers vanish
@@ -1739,6 +1760,41 @@ window.__ModuleLoader__.load({
       return lines.join('\n')
     }
 
+    /** CSS string literal, safe for aria-label matching. */
+    function cssString(value) {
+      return '"' + String(value).replace(/[\\"]/g, (m) => '\\' + m) + '"'
+    }
+
+    /**
+     * Tint the sidebar entry of the plugin you opened. The host marks the open
+     * one with aria-current on its row and an "active" class on its wrapper;
+     * a per-plugin colour narrows that down with :has() on the row label.
+     */
+    function panelActiveCss(cfg) {
+      const pa = cfg.panelActive
+      if (pa === undefined || pa === null || pa.enabled !== true) return ''
+      const color = typeof pa.color === 'string' && pa.color !== '' ? pa.color : '#4f8ff7'
+      const strength = clamp(typeof pa.strength === 'number' ? pa.strength : 0.22, 0, 1)
+      const icon = typeof pa.iconColor === 'string' ? pa.iconColor : ''
+      const text = typeof pa.text === 'string' ? pa.text : ''
+      const wrapper = 'body[data-dshui-studio="on"] div[class*="panelEntry"][class*="panelEntryActive"]'
+      const lines = []
+      const body = (tint) => ' background-color: color-mix(in srgb, ' + tint + ' ' + Math.round(strength * 100) + '%, transparent) !important;'
+        + (text !== '' ? ' color: ' + text + ' !important;' : '')
+      lines.push(wrapper + ' {' + body(color) + ' }')
+      if (icon !== '') lines.push(wrapper + ' svg, ' + wrapper + ' [data-dshui-deco]::before { color: ' + icon + ' !important; }')
+      const panels = cfg.panels !== undefined ? cfg.panels : {}
+      for (const [id, entry] of Object.entries(panels)) {
+        if (entry === null || typeof entry !== 'object') continue
+        if (typeof entry.color !== 'string' || entry.color === '') continue
+        if (entry.enabled === false) continue
+        const label = typeof entry.label === 'string' && entry.label !== '' ? entry.label : id
+        lines.push(wrapper + ':has(> button[aria-label=' + cssString(label) + ']) { background-color: '
+          + 'color-mix(in srgb, ' + entry.color + ' ' + Math.round(strength * 100) + '%, transparent) !important; }')
+      }
+      return lines.join('\n')
+    }
+
     /** The app-wide sheet: static core CSS plus every generated section. */
     function buildSheet(cfg) {
       const sections = [CORE_CSS, fontCss(cfg)]
@@ -1751,6 +1807,7 @@ window.__ModuleLoader__.load({
         sections.push(decorationCss(cfg))
         sections.push(modalCss(cfg))
         sections.push(activeCss(cfg))
+        sections.push(panelActiveCss(cfg))
         if (cfg.custom.trim() !== '') sections.push(cfg.custom)
       }
       return sections.filter((section) => section !== '').join('\n')
@@ -1848,6 +1905,23 @@ window.__ModuleLoader__.load({
       activeIcon: 'Icon colour',
       activeText: 'Text colour',
       activeStrength: 'Tint strength',
+      tabPlugins: 'Plugins',
+      pluginSelfCheck: 'Self-check',
+      pluginSelfCheckNote: 'Watches the sidebar and writes a settings row for every entry it finds, including ones added later.',
+      pluginFound: 'Sidebar entries found:',
+      pluginRescan: 'Rescan',
+      pluginAutoNote: 'A plugin added later shows up here on its own — no rescan needed in practice.',
+      pluginActiveTitle: 'Highlight the entry I opened',
+      pluginActiveHint: 'Tints the sidebar row of the plugin panel currently open, and can recolour its glyph.',
+      pluginActiveEnable: 'Highlight the open panel',
+      pluginActiveColor: 'Row tint',
+      pluginActiveIcon: 'Glyph colour',
+      pluginActiveText: 'Text colour',
+      pluginActiveStrength: 'Tint strength',
+      pluginListTitle: 'Plugin settings',
+      pluginListNote: 'One row per sidebar entry. Give any of them its own tint; empty means it follows the colour above.',
+      pluginPerColor: 'Own tint',
+      pluginNone: 'No sidebar entry discovered yet.',
       activeImage: 'Row picture',
       activeUpload: 'Upload picture',
       activeClear: 'Clear picture',
@@ -2058,6 +2132,23 @@ window.__ModuleLoader__.load({
       activeIcon: '图标颜色',
       activeText: '文字颜色',
       activeStrength: '底色强度',
+      tabPlugins: '插件',
+      pluginSelfCheck: '自检',
+      pluginSelfCheckNote: '监视侧栏，为发现的每一个条目自动生成设置项，之后新增的插件也一样。',
+      pluginFound: '已发现侧栏条目：',
+      pluginRescan: '重新扫描',
+      pluginAutoNote: '后来装上的插件会自动出现在这里，通常不需要手动重扫。',
+      pluginActiveTitle: '高亮我打开的那个条目',
+      pluginActiveHint: '给当前打开的面板在侧栏里的那一行上色，也可以改它图标的颜色。',
+      pluginActiveEnable: '高亮打开的面板',
+      pluginActiveColor: '行底色',
+      pluginActiveIcon: '图标颜色',
+      pluginActiveText: '文字颜色',
+      pluginActiveStrength: '底色强度',
+      pluginListTitle: '插件设置',
+      pluginListNote: '每个侧栏条目一行。可以单独给它设颜色；留空则跟随上面的默认色。',
+      pluginPerColor: '单独配色',
+      pluginNone: '还没有发现侧栏条目。',
       activeImage: '行内图片',
       activeUpload: '上传图片',
       activeClear: '清除图片',
@@ -2734,6 +2825,7 @@ window.__ModuleLoader__.load({
         { value: 'parts', label: t('tabParts'), id: 'dshui-tab-parts', panelId: 'dshui-panel-parts' },
         { value: 'decorations', label: t('tabDecorations'), id: 'dshui-tab-decorations', panelId: 'dshui-panel-decorations' },
         { value: 'brand', label: t('tabBrand'), id: 'dshui-tab-brand', panelId: 'dshui-panel-brand' },
+        { value: 'plugins', label: t('tabPlugins'), id: 'dshui-tab-plugins', panelId: 'dshui-panel-plugins' },
         { value: 'layout', label: t('tabLayout'), id: 'dshui-tab-layout', panelId: 'dshui-panel-layout' },
         { value: 'advanced', label: t('tabAdvanced'), id: 'dshui-tab-advanced', panelId: 'dshui-panel-advanced' },
       ]
@@ -2746,6 +2838,7 @@ window.__ModuleLoader__.load({
       else if (tab === 'parts') body = h(PartsTab, { cfg, t })
       else if (tab === 'decorations') body = h(DecorationsTab, { cfg, t })
       else if (tab === 'brand') body = h(BrandTab, { cfg, t })
+      else if (tab === 'plugins') body = h(PluginsTab, { cfg, t })
       else if (tab === 'layout') body = h(LayoutTab, { cfg, t })
       else body = h(AdvancedTab, { cfg, t, flash })
 
@@ -4066,6 +4159,78 @@ window.__ModuleLoader__.load({
             h(StudioButton, { variant: 'primary', size: 'sm', onClick: addRule }, t('decoAdd')))))
     }
 
+    /** Every sidebar entry the host reports, with its own colour. */
+    function PluginsTab(props) {
+      const cfg = props.cfg
+      const t = props.t
+      const catalog = usePanelCatalog()
+      const list = catalog.filter((row) => row !== null && row !== undefined && typeof row.id === 'string' && row.id !== '')
+      const map = cfg.panels !== undefined ? cfg.panels : {}
+      const setPanelActive = (patch) => { update((draft) => { Object.assign(draft.panelActive, patch) }) }
+      const patchPanel = (id, values) => {
+        update((draft) => {
+          if (draft.panels === undefined) draft.panels = {}
+          const base = draft.panels[id] !== undefined ? draft.panels[id] : { label: id }
+          draft.panels[id] = { ...base, ...values }
+        })
+      }
+      const rows = list.map((row) => {
+        const entry = map[row.id] !== undefined ? map[row.id] : {}
+        const label = typeof entry.label === 'string' && entry.label !== '' ? entry.label : (typeof row.label === 'string' ? row.label : row.id)
+        return h('div', { key: row.id, className: 'dshui-icon-row' },
+          h('div', { className: 'dshui-icon-meta' },
+            h('span', { className: 'dshui-icon-label' }, label === undefined ? row.id : String(label)),
+            h('code', { className: 'dshui-icon-id' }, row.id)),
+          h(ColorField, {
+            label: t('pluginPerColor'),
+            value: entry.color !== undefined ? entry.color : '',
+            onChange: (value) => { patchPanel(row.id, { color: value }) },
+          }))
+      })
+      return h(React.Fragment, null,
+        h(Section, { title: t('pluginSelfCheck'), note: t('pluginSelfCheckNote') },
+          h('div', { className: 'dshui-actions' },
+            h('span', { className: 'dshui-hint' }, t('pluginFound') + ' ' + String(catalog.length)),
+            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (typeof rescanPanels === 'function') rescanPanels() } }, t('pluginRescan'))),
+          h('p', { className: 'dshui-hint' }, t('pluginAutoNote'))),
+        h(Section, { title: t('pluginActiveTitle'), note: t('pluginActiveHint'), onReset: () => { resetAt(['panelActive']) }, resetTitle: t('resetDefault') },
+          h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('pluginActiveEnable')),
+            h(StudioSwitch, {
+              checked: cfg.panelActive.enabled === true,
+              label: t('pluginActiveEnable'),
+              onChange: (next) => { setPanelActive({ enabled: next }) },
+            })),
+          h('div', { className: 'dshui-grid two' },
+            h(ColorField, {
+              label: t('pluginActiveColor'),
+              value: cfg.panelActive.color !== undefined ? cfg.panelActive.color : '',
+              onChange: (value) => { setPanelActive({ color: value }) },
+            }),
+            h(ColorField, {
+              label: t('pluginActiveIcon'),
+              value: cfg.panelActive.iconColor !== undefined ? cfg.panelActive.iconColor : '',
+              onChange: (value) => { setPanelActive({ iconColor: value }) },
+            })),
+          h(Slider, {
+            label: t('pluginActiveStrength'),
+            min: 0,
+            max: 1,
+            step: 0.01,
+            value: cfg.panelActive.strength,
+            display: Math.round(cfg.panelActive.strength * 100) + '%',
+            onChange: (value) => { setPanelActive({ strength: value }) },
+          }),
+          h(ColorField, {
+            label: t('pluginActiveText'),
+            value: cfg.panelActive.text !== undefined ? cfg.panelActive.text : '',
+            onChange: (value) => { setPanelActive({ text: value }) },
+          })),
+        h(Section, { title: t('pluginListTitle'), note: t('pluginListNote'), onReset: () => { resetAt(['panels']) }, resetTitle: t('resetDefault') },
+          rows.length === 0 ? h('p', { className: 'dshui-hint' }, t('pluginNone')) : null,
+          rows))
+    }
+
     function LayoutTab(props) {
       const cfg = props.cfg
       const t = props.t
@@ -4434,10 +4599,51 @@ window.__ModuleLoader__.load({
           }
         }, 'ui-studio: decorations')
 
+        /* Self-check: whenever the host reports a sidebar entry we have never
+           seen, write a settings row for it so it is customisable at once. */
+        ctx.effect(() => {
+          const adopt = () => {
+            if (current.enabled === false) return
+            const rows = panelCatalog
+            if (rows.length === 0) return
+            const known = current.panels !== undefined ? current.panels : {}
+            const missing = rows.filter((row) => row !== null && row !== undefined && typeof row.id === 'string' && row.id !== '' && known[row.id] === undefined)
+            const relabel = rows.filter((row) => {
+              const entry = known[row.id]
+              return entry !== undefined && typeof row.label === 'string' && row.label !== '' && entry.label !== row.label
+            })
+            if (missing.length === 0 && relabel.length === 0) return
+            update((draft) => {
+              if (draft.panels === undefined) draft.panels = {}
+              for (const row of missing) {
+                draft.panels[row.id] = {
+                  label: typeof row.label === 'string' && row.label !== '' ? row.label : row.id,
+                  color: '',
+                  enabled: true,
+                }
+              }
+              for (const row of relabel) {
+                draft.panels[row.id] = { ...draft.panels[row.id], label: row.label }
+              }
+            })
+          }
+          const offCatalog = subscribeCatalog(adopt)
+          let offSlots = () => {}
+          try { offSlots = ctx.slots.subscribe('sidebar.panellist', adopt) } catch (error) { console.warn('[ui-studio] panel watch skipped', error) }
+          const offStore = subscribe(adopt)
+          adopt()
+          return () => {
+            offCatalog()
+            offStore()
+            try { offSlots() } catch {}
+          }
+        }, 'ui-studio: panel self-check')
+
         /* Panel icon overrides: one extra registration for the same id, placed
            below the current cell winner so order and label stay the owner's. */
         const iconRecords = new Map()
         let refreshingIcons = false
+        rescanPanels = () => { try { refreshPanelIcons() } catch (error) { console.warn('[ui-studio] rescan failed', error) } }
         const refreshPanelIcons = () => {
           if (refreshingIcons) return
           refreshingIcons = true

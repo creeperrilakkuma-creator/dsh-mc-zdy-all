@@ -1320,3 +1320,31 @@
     transition: none;
   }
 }
+
+/* --- per-section reset --------------------------------------------- */
+
+.dshui-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dshui-section-reset {
+  border: 1px solid var(--dshui-line);
+  background: transparent;
+  color: var(--dshui-faint);
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+
+.dshui-section-reset:hover {
+  color: var(--dshui-ui);
+  border-color: color-mix(in srgb, var(--dshui-accent) 45%, var(--dshui-line));
+}

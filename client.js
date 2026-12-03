@@ -775,6 +775,7 @@ window.__ModuleLoader__.load({
         },
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
+        modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0 },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -856,6 +857,13 @@ window.__ModuleLoader__.load({
         if (typeof l.rightPanelOpaque === 'boolean') out.layout.rightPanelOpaque = l.rightPanelOpaque
       }
       if (typeof raw.custom === 'string') out.custom = raw.custom.slice(0, 20000)
+      if (raw.modal !== null && typeof raw.modal === 'object' && !Array.isArray(raw.modal)) {
+        const m = raw.modal
+        if (typeof m.alpha === 'number' && Number.isFinite(m.alpha)) out.modal.alpha = clamp(m.alpha, 0.2, 1)
+        if (typeof m.image === 'string') out.modal.image = m.image.slice(0, 200000)
+        if (['cover', 'contain', 'tile'].includes(m.fit)) out.modal.fit = m.fit
+        if (typeof m.blur === 'number' && Number.isFinite(m.blur)) out.modal.blur = clamp(m.blur, 0, 1)
+      }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
           if (item === null || typeof item !== 'object') continue
@@ -1615,6 +1623,27 @@ window.__ModuleLoader__.load({
       return lines.join('\n')
     }
 
+    /**
+     * Floating windows (settings and other dialogs): the surface keeps the
+     * app's own panel colour, so its alpha is what the user tunes, and an
+     * optional picture can be laid under it.
+     */
+    function modalCss(cfg) {
+      const m = cfg.modal
+      if (m === undefined || m === null) return ''
+      const alpha = clamp(typeof m.alpha === 'number' ? m.alpha : 0.92, 0.2, 1)
+      const image = typeof m.image === 'string' ? m.image.trim() : ''
+      const size = m.fit === 'contain' ? 'contain' : m.fit === 'tile' ? 'auto' : 'cover'
+      const repeat = m.fit === 'tile' ? 'repeat' : 'no-repeat'
+      const selector = 'body[data-dshui-studio="on"] :is([role="dialog"], [aria-modal="true"])'
+      const paint = image !== ''
+        ? ' background-image: url("' + image.replace(/"/g, '\\"') + '"); background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
+        : ''
+      const blur = typeof m.blur === 'number' && m.blur > 0 ? ' backdrop-filter: blur(' + (m.blur * 18).toFixed(1) + 'px);' : ''
+      return selector + ' { background-color: color-mix(in srgb, var(--dshui-panel-solid, #101613) '
+        + Math.round(alpha * 100) + '%, transparent) !important;' + paint + blur + ' }'
+    }
+
     /** The app-wide sheet: static core CSS plus every generated section. */
     function buildSheet(cfg) {
       const sections = [CORE_CSS, fontCss(cfg)]
@@ -1625,6 +1654,7 @@ window.__ModuleLoader__.load({
         sections.push(heroTextCss(cfg))
         sections.push(glyphCss(cfg))
         sections.push(decorationCss(cfg))
+        sections.push(modalCss(cfg))
         if (cfg.custom.trim() !== '') sections.push(cfg.custom)
       }
       return sections.filter((section) => section !== '').join('\n')
@@ -3701,9 +3731,22 @@ window.__ModuleLoader__.load({
             h(StudioButton, { variant: 'primary', size: 'sm', onClick: addRule }, t('decoAdd')))))
     }
 
-    function LayoutTab(props) {      const cfg = props.cfg
+    function LayoutTab(props) {
+      const cfg = props.cfg
       const t = props.t
+      const fileRef = useRef(null)
       const setLayout = (patch) => { update((draft) => { Object.assign(draft.layout, patch) }) }
+      const setModal = (patch) => { update((draft) => { Object.assign(draft.modal, patch) }) }
+      const uploadModal = async (file) => {
+        if (!file) return
+        try {
+          const raw = await readFileAsDataUrl(file)
+          const small = await shrinkIcon(raw)
+          setModal({ image: small })
+        } catch (error) {
+          console.warn('[ui-studio] modal image failed', error)
+        }
+      }
       return h(React.Fragment, null,
         h(Section, { title: t('radius') },
           h(Slider, {
@@ -3764,6 +3807,55 @@ window.__ModuleLoader__.load({
               checked: cfg.layout.rightPanelOpaque !== false,
               label: t('rightPanelOpaque'),
               onChange: (next) => { setLayout({ rightPanelOpaque: next }) },
+            }))),
+        h(Section, { title: t('modalTitle'), note: t('modalHint') },
+          h(Slider, {
+            label: t('modalAlpha'),
+            min: 0.2,
+            max: 1,
+            step: 0.01,
+            value: cfg.modal.alpha,
+            display: Math.round(cfg.modal.alpha * 100) + '%',
+            onChange: (value) => { setModal({ alpha: value }) },
+          }),
+          h(Slider, {
+            label: t('modalBlur'),
+            min: 0,
+            max: 1,
+            step: 0.01,
+            value: cfg.modal.blur,
+            display: Math.round(cfg.modal.blur * 100) + '%',
+            onChange: (value) => { setModal({ blur: value }) },
+          }),
+          h('label', { className: 'dshui-plain-field' },
+            h('span', { className: 'dshui-inline-label' }, t('modalImage')),
+            h(StudioField, {
+              value: cfg.modal.image.startsWith('data:') ? '' : cfg.modal.image,
+              placeholder: 'https://…',
+              onChange: (event) => { setModal({ image: event.currentTarget.value }) },
+              'aria-label': t('modalImage'),
+            })),
+          h('div', { className: 'dshui-actions' },
+            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (fileRef.current !== null) fileRef.current.click() } }, t('modalUpload')),
+            h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setModal({ image: '' }) } }, t('modalClear'))),
+          h('input', {
+            ref: fileRef,
+            type: 'file',
+            accept: 'image/*',
+            style: { display: 'none' },
+            onChange: (event) => {
+              const target = event.currentTarget
+              const file = target.files && target.files[0]
+              target.value = ''
+              void uploadModal(file)
+            },
+          }),
+          h('div', { className: 'dshui-choice' },
+            h('span', { className: 'dshui-choice-label' }, t('modalFit')),
+            h(Choice, {
+              items: [{ value: 'cover', label: 'cover' }, { value: 'contain', label: 'contain' }, { value: 'tile', label: 'tile' }],
+              value: cfg.modal.fit,
+              onChange: (value) => { setModal({ fit: value }) },
             }))))
     }
 

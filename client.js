@@ -785,7 +785,7 @@ window.__ModuleLoader__.load({
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
         modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
-        active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1 },
+        active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -908,6 +908,7 @@ window.__ModuleLoader__.load({
         if (typeof a.image === 'string') out.active.image = a.image.slice(0, 4000000)
         if (['height', 'cover', 'contain', 'tile'].includes(a.fit)) out.active.fit = a.fit
         if (typeof a.zoom === 'number' && Number.isFinite(a.zoom)) out.active.zoom = clamp(a.zoom, 0.01, 4)
+        if (typeof a.pixelated === 'boolean') out.active.pixelated = a.pixelated
       }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
@@ -1724,7 +1725,7 @@ window.__ModuleLoader__.load({
             ? 'contain'
             : 'auto calc(100% * ' + zoom + ')'
         const repeat = a.fit === 'tile' ? 'repeat-x' : 'no-repeat'
-        paint = ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
+        paint = (a.pixelated === true ? ' image-rendering: pixelated;' : '') + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
           + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
       }
       const lines = [
@@ -4013,6 +4014,13 @@ window.__ModuleLoader__.load({
             display: Math.round(cfg.active.zoom * 100) + '%',
             onChange: (value) => { setActive({ zoom: value }) },
           }),
+          h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+            h(StudioSwitch, {
+              checked: cfg.active.pixelated === true,
+              label: t('iconPixelated'),
+              onChange: (next) => { setActive({ pixelated: next }) },
+            })),
           h('div', { className: 'dshui-grid two' },
             h(ColorField, {
               label: t('activeColor'),

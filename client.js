@@ -744,6 +744,13 @@ window.__ModuleLoader__.load({
     const DECO_ATTR = 'data-dshui-deco'
 
     /** Stable host hooks a decoration rule can attach to. */
+    /** UI languages the studio can render itself, independent of the host. */
+    const LANGUAGES = [
+      { id: 'auto', key: 'langAuto' },
+      { id: 'zh', key: 'langZh' },
+      { id: 'en', key: 'langEn' },
+    ]
+
     const DECO_TARGETS = [
       { id: 'session', selector: '[data-row-key^="session:"]' },
       { id: 'workspace', selector: '[data-row-key^="workspace:"]' },
@@ -761,6 +768,7 @@ window.__ModuleLoader__.load({
       return {
         version: 1,
         enabled: true,
+        lang: 'auto',
         theme: { preset: preset.id, light: clone(preset.light), dark: clone(preset.dark) },
         wallpaper: {
           kind: 'none',
@@ -829,6 +837,7 @@ window.__ModuleLoader__.load({
       const out = defaults()
       if (raw === null || typeof raw !== 'object') return out
       if (typeof raw.enabled === 'boolean') out.enabled = raw.enabled
+      if (raw.lang === 'zh' || raw.lang === 'en' || raw.lang === 'auto') out.lang = raw.lang
       if (raw.theme && typeof raw.theme === 'object') {
         const preset = BUILTIN_THEMES.find((theme) => theme.id === raw.theme.preset)
         if (preset !== undefined) out.theme.preset = preset.id
@@ -1770,6 +1779,11 @@ window.__ModuleLoader__.load({
       modalClear: 'Clear image',
       modalFit: 'Fit',
       resetDefault: 'Reset to default',
+      langTitle: 'Interface language',
+      langHint: 'Switch the studio itself between languages. The rest of Harness keeps following its own setting.',
+      langAuto: 'Follow the interface',
+      langZh: '简体中文',
+      langEn: 'English',
       modalSize: 'Custom size',
       modalWidth: 'Width',
       modalHeight: 'Height',
@@ -1958,6 +1972,11 @@ window.__ModuleLoader__.load({
       modalClear: '清除图片',
       modalFit: '适配',
       resetDefault: '恢复默认',
+      langTitle: '界面语言',
+      langHint: '只切换工坊自身的语言，Harness 其余部分仍跟随它自己的设置。',
+      langAuto: '跟随界面',
+      langZh: '简体中文',
+      langEn: 'English',
       modalSize: '自定义大小',
       modalWidth: '宽度',
       modalHeight: '高度',
@@ -2099,7 +2118,7 @@ window.__ModuleLoader__.load({
      * Localisation hook
      * ------------------------------------------------------------------ */
 
-    function useTranslator() {
+    function useTranslator(lang = 'auto') {
       const [locale, setLocale] = useState(() => (document.documentElement.lang || navigator.language || 'en').toLowerCase())
       useEffect(() => {
         const observer = new MutationObserver(() => {
@@ -2109,9 +2128,9 @@ window.__ModuleLoader__.load({
         return () => { observer.disconnect() }
       }, [])
       return useMemo(() => {
-        const dict = locale.startsWith('zh') ? ZH : EN
+        const dict = lang === 'zh' ? ZH : lang === 'en' ? EN : (locale.startsWith('zh') ? ZH : EN)
         return (key) => (dict[key] !== undefined ? dict[key] : EN[key] !== undefined ? EN[key] : key)
-      }, [locale])
+      }, [locale, lang])
     }
 
     /* ------------------------------------------------------------------ *
@@ -2591,7 +2610,7 @@ window.__ModuleLoader__.load({
 
     function Studio(props) {
       const cfg = useConfig()
-      const t = useTranslator()
+      const t = useTranslator(cfg.lang)
       const [tab, setTab] = useState('theme')
       const [mode, setMode] = useState(() => (isDarkNow() ? 'dark' : 'light'))
       const [notice, setNotice] = useState('')
@@ -3958,6 +3977,12 @@ window.__ModuleLoader__.load({
         }
       }
       return h(React.Fragment, null,
+        h(Section, { title: t('langTitle'), note: t('langHint'), onReset: () => { resetAt(['lang']) }, resetTitle: t('resetDefault') },
+          h(Choice, {
+            items: LANGUAGES.map((entry) => ({ value: entry.id, label: t(entry.key) })),
+            value: cfg.lang,
+            onChange: (value) => { update((draft) => { draft.lang = value }) },
+          })),
         h(Section, { title: t('customCss'), note: t('customCssHint'), onReset: () => { resetAt(['custom']) }, resetTitle: t('resetDefault') },
           h('textarea', {
             className: 'dshui-code',

@@ -1,6 +1,6 @@
 {
   "name": "dsh-mc-zdy-all",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "type": "module",
   "description": "dsh-MC-ZDY-ALL: a full UI studio for DeepSeek Harness — wallpapers, complete theme control, fonts, product icons, text-side decorations, brand lockups and layout, applied live in the browser.",
   "exports": {

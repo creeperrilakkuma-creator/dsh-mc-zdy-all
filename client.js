@@ -785,6 +785,7 @@ window.__ModuleLoader__.load({
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
         modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
+        active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '' },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -896,6 +897,14 @@ window.__ModuleLoader__.load({
         if (typeof m.width === 'number' && Number.isFinite(m.width)) out.modal.width = clamp(m.width, 0.4, 1)
         if (typeof m.height === 'number' && Number.isFinite(m.height)) out.modal.height = clamp(m.height, 0.4, 1)
         if (typeof m.zoom === 'number' && Number.isFinite(m.zoom)) out.modal.zoom = clamp(m.zoom, 0.01, 4)
+      }
+      if (raw.active !== null && typeof raw.active === 'object' && !Array.isArray(raw.active)) {
+        const a = raw.active
+        if (typeof a.enabled === 'boolean') out.active.enabled = a.enabled
+        if (typeof a.color === 'string') out.active.color = a.color.slice(0, 80)
+        if (typeof a.iconColor === 'string') out.active.iconColor = a.iconColor.slice(0, 80)
+        if (typeof a.text === 'string') out.active.text = a.text.slice(0, 80)
+        if (typeof a.strength === 'number' && Number.isFinite(a.strength)) out.active.strength = clamp(a.strength, 0, 1)
       }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
@@ -1687,6 +1696,30 @@ window.__ModuleLoader__.load({
         + Math.round(alpha * 100) + '%, transparent) !important;' + paint + blur + custom + ' }'
     }
 
+    /**
+     * Highlight the session row you are looking at. The host marks it with
+     * aria-selected on the row, and the decoration icons inside it are painted
+     * by our own pseudo-elements, so both can be re-coloured here.
+     */
+    function activeCss(cfg) {
+      const a = cfg.active
+      if (a === undefined || a === null || a.enabled !== true) return ''
+      const color = typeof a.color === 'string' && a.color !== '' ? a.color : '#5ed68f'
+      const strength = clamp(typeof a.strength === 'number' ? a.strength : 0.18, 0, 1)
+      const text = typeof a.text === 'string' ? a.text : ''
+      const icon = typeof a.iconColor === 'string' ? a.iconColor : ''
+      const row = 'body[data-dshui-studio="on"] [data-row-key^="session:"][aria-selected="true"]'
+      const lines = [
+        row + ' { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
+          + (text !== '' ? ' color: ' + text + ' !important;' : '') + ' }',
+      ]
+      if (icon !== '') {
+        lines.push(row + ' [data-dshui-deco]::before, ' + row + '[data-dshui-deco]::before { color: ' + icon + ' !important; background-color: ' + icon + ' !important; }')
+        lines.push(row + ' svg { color: ' + icon + ' !important; }')
+      }
+      return lines.join('\n')
+    }
+
     /** The app-wide sheet: static core CSS plus every generated section. */
     function buildSheet(cfg) {
       const sections = [CORE_CSS, fontCss(cfg)]
@@ -1698,6 +1731,7 @@ window.__ModuleLoader__.load({
         sections.push(glyphCss(cfg))
         sections.push(decorationCss(cfg))
         sections.push(modalCss(cfg))
+        sections.push(activeCss(cfg))
         if (cfg.custom.trim() !== '') sections.push(cfg.custom)
       }
       return sections.filter((section) => section !== '').join('\n')
@@ -1788,6 +1822,13 @@ window.__ModuleLoader__.load({
       modalFit: 'Fit',
       resetDefault: 'Reset to default',
       zoom: 'Image size',
+      activeTitle: 'Current session highlight',
+      activeHint: 'Tints the session row you are looking at, and recolours the custom icon beside it.',
+      activeEnable: 'Highlight the session I am in',
+      activeColor: 'Row tint',
+      activeIcon: 'Icon colour',
+      activeText: 'Text colour',
+      activeStrength: 'Tint strength',
       fitCover: 'Fill',
       fitContain: 'Fit',
       fitTile: 'Tile',
@@ -1985,6 +2026,13 @@ window.__ModuleLoader__.load({
       modalFit: '适配',
       resetDefault: '恢复默认',
       zoom: '图片大小',
+      activeTitle: '当前会话高亮',
+      activeHint: '给正在查看的那个会话行上色，左侧自定义图标也会跟着变色。',
+      activeEnable: '高亮我所在的会话',
+      activeColor: '行底色',
+      activeIcon: '图标颜色',
+      activeText: '文字颜色',
+      activeStrength: '底色强度',
       fitCover: '铺满',
       fitContain: '完整显示',
       fitTile: '平铺',
@@ -3855,6 +3903,7 @@ window.__ModuleLoader__.load({
       const t = props.t
       const decor = useDecoState()
       const rules = cfg.decorations !== undefined ? cfg.decorations : []
+      const setActive = (patch) => { update((draft) => { if (draft.active === undefined) draft.active = {}; Object.assign(draft.active, patch) }) }
       const setRules = (next) => { update((draft) => { draft.decorations = next }) }
       const changeRule = (id, next) => { setRules(rules.map((row) => (row.id === id ? next : row))) }
       const removeRule = (id) => { setRules(rules.filter((row) => row.id !== id)) }
@@ -3877,6 +3926,39 @@ window.__ModuleLoader__.load({
         .map((target) => t('decoTarget.' + target.id) + ' ' + String(decor.presets[target.id] !== undefined ? decor.presets[target.id] : 0))
         .join(' · ')
       return h(React.Fragment, null,
+        h(Section, { title: t('activeTitle'), note: t('activeHint'), onReset: () => { resetAt(['active']) }, resetTitle: t('resetDefault') },
+          h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('activeEnable')),
+            h(StudioSwitch, {
+              checked: cfg.active.enabled === true,
+              label: t('activeEnable'),
+              onChange: (next) => { setActive({ enabled: next }) },
+            })),
+          h('div', { className: 'dshui-grid two' },
+            h(ColorField, {
+              label: t('activeColor'),
+              value: cfg.active.color !== undefined ? cfg.active.color : '',
+              onChange: (value) => { setActive({ color: value }) },
+            }),
+            h(ColorField, {
+              label: t('activeIcon'),
+              value: cfg.active.iconColor !== undefined ? cfg.active.iconColor : '',
+              onChange: (value) => { setActive({ iconColor: value }) },
+            })),
+          h(Slider, {
+            label: t('activeStrength'),
+            min: 0,
+            max: 1,
+            step: 0.01,
+            value: cfg.active.strength,
+            display: Math.round(cfg.active.strength * 100) + '%',
+            onChange: (value) => { setActive({ strength: value }) },
+          }),
+          h(ColorField, {
+            label: t('activeText'),
+            value: cfg.active.text !== undefined ? cfg.active.text : '',
+            onChange: (value) => { setActive({ text: value }) },
+          })),
         h(Section, { title: t('decoTitle'), note: t('decoHint'), onReset: () => { resetAt(['decorations']) }, resetTitle: t('resetDefault') },
           h('div', { className: 'dshui-deco-counts' },
             h('span', { className: 'dshui-hint' }, t('decoNow') + ' ' + presetCounts),

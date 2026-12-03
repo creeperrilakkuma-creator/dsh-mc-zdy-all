@@ -817,6 +817,7 @@ window.__ModuleLoader__.load({
       if (typeof raw.backdropColor === 'string') out.backdropColor = raw.backdropColor.slice(0, 80)
       if (typeof raw.pixelated === 'boolean') out.pixelated = raw.pixelated
       if (typeof raw.zoom === 'number' && Number.isFinite(raw.zoom)) out.zoom = clamp(raw.zoom, 0.01, 4)
+      if (raw.hidden === true) out.hidden = true
       return out
     }
 
@@ -970,7 +971,8 @@ window.__ModuleLoader__.load({
           if (typeof id !== 'string' || id === '') continue
           const next = normalizeSpec(spec)
           if (typeof spec === 'object' && spec !== null && typeof spec.label === 'string') next.label = spec.label.slice(0, 40)
-          if (next.kind !== 'default') out.icons[id] = next
+          const override = next.kind !== 'default' || next.tint !== undefined || next.image !== undefined || next.zoom !== undefined || next.pixelated === true || next.hidden === true
+          if (override) out.icons[id] = next
         }
       }
       if (raw.brand && typeof raw.brand === 'object') {
@@ -1809,6 +1811,24 @@ window.__ModuleLoader__.load({
       return lines.join('\n')
     }
 
+    /**
+     * Recolour the glyph of a sidebar entry. CSS cannot know the panel id, but
+     * the row carries its label, and the settings rows are keyed by that label.
+     */
+    function panelIconCss(cfg) {
+      const icons = cfg.icons !== undefined ? cfg.icons : {}
+      const panels = cfg.panels !== undefined ? cfg.panels : {}
+      const lines = []
+      for (const [id, spec] of Object.entries(icons)) {
+        if (spec === null || typeof spec !== 'object') continue
+        if (typeof spec.tint !== 'string' || spec.tint === '') continue
+        const entry = panels[id]
+        if (entry === undefined || typeof entry.label !== 'string' || entry.label === '') continue
+        lines.push('body[data-dshui-studio="on"] div[class*="panelEntry"]:has(> button[aria-label=' + cssString(entry.label) + ']) svg { color: ' + spec.tint + ' !important; }')
+      }
+      return lines.join('\n')
+    }
+
     /** The app-wide sheet: static core CSS plus every generated section. */
     function buildSheet(cfg) {
       const sections = [CORE_CSS, fontCss(cfg)]
@@ -1822,6 +1842,7 @@ window.__ModuleLoader__.load({
         sections.push(modalCss(cfg))
         sections.push(activeCss(cfg))
         sections.push(panelActiveCss(cfg))
+        sections.push(panelIconCss(cfg))
         if (cfg.custom.trim() !== '') sections.push(cfg.custom)
       }
       return sections.filter((section) => section !== '').join('\n')
@@ -2010,6 +2031,8 @@ window.__ModuleLoader__.load({
       partsUpload: 'Upload image',
       partsClear: 'Clear image',
       partsScale: 'Scale',
+      partsPanels: 'Plugin panel icons',
+      partsPanelsNote: 'Every sidebar entry the self-check found. Recolour, replace, hide or reset each one; changes apply to the real sidebar row.',
       partsHidden: 'Hide this icon',
       partsReset: 'Reset icon',
       iconsTitle: 'Sidebar icons',
@@ -2239,6 +2262,8 @@ window.__ModuleLoader__.load({
       partsUpload: '上传图片',
       partsClear: '清除图片',
       partsScale: '缩放',
+      partsPanels: '插件面板图标',
+      partsPanelsNote: '自检发现的每一个侧栏条目。可以染色、换图、隐藏或恢复，改动直接作用于侧栏那一行。',
       partsHidden: '隐藏这个图标',
       partsReset: '还原此图标',
       iconsTitle: '侧栏图标',
@@ -2713,6 +2738,7 @@ window.__ModuleLoader__.load({
     function PanelIconView(props) {
       const cfg = useConfig()
       const spec = cfg.icons !== undefined && cfg.icons[props.id] !== undefined ? cfg.icons[props.id] : null
+      if (spec !== null && spec.hidden === true) return null
       return h(SpecIcon, { spec, size: props.size })
     }
 
@@ -3773,6 +3799,27 @@ window.__ModuleLoader__.load({
       const shown = needle === '' ? glyphs : glyphs.filter((glyph) => glyph.includes(needle))
       const map = cfg.glyphs !== undefined ? cfg.glyphs : {}
       const spec = selected !== '' && map[selected] !== undefined ? map[selected] : null
+      const panels = usePanelCatalog()
+      const iconMap = cfg.icons !== undefined ? cfg.icons : {}
+      const panelFileRef = useRef(null)
+      const [panelTarget, setPanelTarget] = useState('')
+      const patchIcon = (id, values) => {
+        update((draft) => {
+          if (draft.icons === undefined) draft.icons = {}
+          const base = draft.icons[id] !== undefined ? draft.icons[id] : { kind: 'default' }
+          const next = { ...base, ...values }
+          draft.icons[id] = next
+        })
+      }
+      const uploadPanelIcon = async (file) => {
+        if (!file || panelTarget === '') return
+        try {
+          const picture = await readPicture(file)
+          patchIcon(panelTarget, { kind: 'image', image: picture })
+        } catch (error) {
+          console.warn('[ui-studio] panel icon failed', error)
+        }
+      }
 
       const patch = (glyph, values) => {
         update((draft) => {
@@ -3893,7 +3940,50 @@ window.__ModuleLoader__.load({
           search,
           h('div', { className: 'dshui-glyphs is-parts' }, cells),
           count),
-        h(Section, { title: t('partsSelected') }, editor))
+        h(Section, { title: t('partsPanels'), note: t('partsPanelsNote'), onReset: () => { resetAt(['icons']) }, resetTitle: t('resetDefault') },
+          panels.length === 0 ? h('p', { className: 'dshui-hint' }, t('pluginNone')) : null,
+          panels.map((row) => {
+            const id = row.id
+            const entry = iconMap[id] !== undefined ? iconMap[id] : null
+            const label = typeof row.label === 'string' && row.label !== '' ? row.label : id
+            return h('div', { key: id, className: 'dshui-icon-row' },
+              h('span', { className: 'dshui-panel-icon-preview' }, h(SpecIcon, { spec: entry, size: 18 })),
+              h('div', { className: 'dshui-icon-meta' },
+                h('span', { className: 'dshui-icon-label' }, label),
+                h('code', { className: 'dshui-icon-id' }, id)),
+              h(ColorField, {
+                label: t('partsTint'),
+                value: entry !== null && entry.tint !== undefined ? entry.tint : '',
+                onChange: (value) => { patchIcon(id, { tint: value }) },
+              }),
+              h(StudioButton, {
+                variant: 'outline',
+                size: 'sm',
+                onClick: () => {
+                  setPanelTarget(id)
+                  if (panelFileRef.current !== null) panelFileRef.current.click()
+                },
+              }, t('iconUpload')),
+              h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patchIcon(id, { kind: 'default', image: '', tint: '' }) } }, t('partsReset')),
+              h(StudioSwitch, {
+                checked: entry !== null && entry.hidden === true,
+                label: t('partsHidden'),
+                onChange: (next) => { patchIcon(id, { hidden: next }) },
+              }))
+          })),
+        h(Section, { title: t('partsSelected') }, editor),
+        h('input', {
+          ref: panelFileRef,
+          type: 'file',
+          accept: 'image/*',
+          style: { display: 'none' },
+          onChange: (event) => {
+            const target = event.currentTarget
+            const file = target.files && target.files[0]
+            target.value = ''
+            void uploadPanelIcon(file)
+          },
+        }))
     }
 
     /* ------------------------ decorations tab ------------------------ */

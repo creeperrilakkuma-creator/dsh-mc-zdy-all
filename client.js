@@ -3939,6 +3939,7 @@ window.__ModuleLoader__.load({
         h(Section, { title: t('partsTitle'), note: t('partsHint'), onReset: () => { resetAt(['glyphs']) }, resetTitle: t('resetDefault') },
           search,
           h('div', { className: 'dshui-glyphs is-parts' }, cells),
+        h(Section, { title: t('partsSelected') }, editor),
           count),
         h(Section, { title: t('partsPanels'), note: t('partsPanelsNote'), onReset: () => { resetAt(['icons']) }, resetTitle: t('resetDefault') },
           panels.length === 0 ? h('p', { className: 'dshui-hint' }, t('pluginNone')) : null,
@@ -3971,7 +3972,6 @@ window.__ModuleLoader__.load({
                 onChange: (next) => { patchIcon(id, { hidden: next }) },
               }))
           })),
-        h(Section, { title: t('partsSelected') }, editor),
         h('input', {
           ref: panelFileRef,
           type: 'file',

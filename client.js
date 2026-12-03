@@ -775,7 +775,7 @@ window.__ModuleLoader__.load({
         },
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
-        modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0 },
+        modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8 },
         icons: {},
         glyphs: {},
         decorations: [],
@@ -863,6 +863,9 @@ window.__ModuleLoader__.load({
         if (typeof m.image === 'string') out.modal.image = m.image.slice(0, 200000)
         if (['cover', 'contain', 'tile'].includes(m.fit)) out.modal.fit = m.fit
         if (typeof m.blur === 'number' && Number.isFinite(m.blur)) out.modal.blur = clamp(m.blur, 0, 1)
+        if (typeof m.size === 'boolean') out.modal.size = m.size
+        if (typeof m.width === 'number' && Number.isFinite(m.width)) out.modal.width = clamp(m.width, 0.4, 1)
+        if (typeof m.height === 'number' && Number.isFinite(m.height)) out.modal.height = clamp(m.height, 0.4, 1)
       }
       if (Array.isArray(raw.decorations)) {
         for (const item of raw.decorations.slice(0, 40)) {
@@ -1640,8 +1643,14 @@ window.__ModuleLoader__.load({
         ? ' background-image: url("' + image.replace(/"/g, '\\"') + '"); background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
         : ''
       const blur = typeof m.blur === 'number' && m.blur > 0 ? ' backdrop-filter: blur(' + (m.blur * 18).toFixed(1) + 'px);' : ''
+      const boxW = clamp(typeof m.width === 'number' ? m.width : 0.72, 0.4, 1)
+      const boxH = clamp(typeof m.height === 'number' ? m.height : 0.8, 0.4, 1)
+      const custom = m.size === true
+        ? ' width: ' + Math.round(boxW * 100) + 'vw !important; max-width: ' + Math.round(boxW * 100) + 'vw !important;'
+          + ' height: ' + Math.round(boxH * 100) + 'vh !important; max-height: ' + Math.round(boxH * 100) + 'vh !important;'
+        : ''
       return selector + ' { background-color: color-mix(in srgb, var(--dshui-panel-solid, #101613) '
-        + Math.round(alpha * 100) + '%, transparent) !important;' + paint + blur + ' }'
+        + Math.round(alpha * 100) + '%, transparent) !important;' + paint + blur + custom + ' }'
     }
 
     /** The app-wide sheet: static core CSS plus every generated section. */
@@ -1735,6 +1744,17 @@ window.__ModuleLoader__.load({
       composerOpaque: 'Opaque input bar',
       composerOpaqueHint: 'Only the command input card turns solid, so scrolled chat text cannot show through it; the rest of the bottom band keeps the wallpaper.',
       rightPanelOpaque: 'Opaque right panel',
+      modalTitle: 'Floating windows',
+      modalHint: 'Settings and other dialogs. Lower the surface opacity to see through, lay a picture under it, or give it its own size.',
+      modalAlpha: 'Surface opacity',
+      modalBlur: 'Backdrop blur',
+      modalImage: 'Background image',
+      modalUpload: 'Upload image',
+      modalClear: 'Clear image',
+      modalFit: 'Fit',
+      modalSize: 'Custom size',
+      modalWidth: 'Width',
+      modalHeight: 'Height',
       rightPanelOpaqueHint: 'Stops the conversation from showing through the right files/preview panel.',
       bodyFont: 'Interface font',
       codeFont: 'Code font',
@@ -1911,6 +1931,17 @@ window.__ModuleLoader__.load({
       composerOpaque: '输入栏不透明',
       composerOpaqueHint: '只把命令输入框那张卡片变成实底，滚动中的聊天文字不会从它后面透出来；底栏其余部分仍然透壁纸。',
       rightPanelOpaque: '右侧面板不透明',
+      modalTitle: '悬浮窗',
+      modalHint: '设置等弹窗。降低面板不透明度可以透出背后的对话，也可以垫一张图，或单独调整它的大小。',
+      modalAlpha: '面板不透明度',
+      modalBlur: '背景模糊',
+      modalImage: '背景图片',
+      modalUpload: '上传图片',
+      modalClear: '清除图片',
+      modalFit: '适配',
+      modalSize: '自定义大小',
+      modalWidth: '宽度',
+      modalHeight: '高度',
       rightPanelOpaqueHint: '右侧文件/预览面板不再透出后面的对话内容。',
       bodyFont: '界面字体',
       codeFont: '代码字体',
@@ -3406,7 +3437,17 @@ window.__ModuleLoader__.load({
               checked: cfg.brand.heroText.hideBadge === true,
               label: t('heroTextHide'),
               onChange: (next) => { setHeroText({ hideBadge: next }) },
-            }))))
+            }))),
+        h(Section, { title: t('modalSize') },
+          h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('modalSize')),
+            h(StudioSwitch, {
+              checked: cfg.modal.size === true,
+              label: t('modalSize'),
+              onChange: (next) => { setModal({ size: next }) },
+            })),
+          cfg.modal.size === true ? h(Slider, { label: t('modalWidth'), min: 0.4, max: 1, step: 0.01, value: cfg.modal.width, display: Math.round(cfg.modal.width * 100) + '%', onChange: (value) => { setModal({ width: value }) } }) : null,
+          cfg.modal.size === true ? h(Slider, { label: t('modalHeight'), min: 0.4, max: 1, step: 0.01, value: cfg.modal.height, display: Math.round(cfg.modal.height * 100) + '%', onChange: (value) => { setModal({ height: value }) } }) : null))
     }
 
     /* --------------------------- parts tab ---------------------------- */

@@ -1450,3 +1450,21 @@
 .dshui-layout-chip {
   background-color: var(--dshui-card);
 }
+
+/* --- per-session chips -------------------------------------------- */
+
+.dshui-session-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-ui) 8%, transparent);
+  color: var(--dshui-ui);
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+  overflow: hidden;
+}

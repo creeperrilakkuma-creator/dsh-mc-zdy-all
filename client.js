@@ -5006,10 +5006,7 @@ window.__ModuleLoader__.load({
         const DECO_FALLBACK = '[data-row-key], [role="menuitem"], [data-menu-group-heading], [data-sidebar-workspace-header], button, a, li'
         const normalizeText = (value) => String(value === undefined || value === null ? '' : value).replace(/\s+/g, ' ').trim()
         const paintDecorations = () => {
-          for (const element of document.querySelectorAll('[' + DECO_ATTR + ']')) {
-            if (element.classList !== undefined && element.classList.contains('dshui-deco-demo-text')) continue
-            element.removeAttribute(DECO_ATTR)
-          }
+          const wanted = new Map()
           const previous = decoState
           const rules = current.enabled === false
             ? []
@@ -5039,7 +5036,11 @@ window.__ModuleLoader__.load({
               if (applied >= 400) break
               if (element.closest('.dshui-root') !== null) continue
               if (needle !== '' && !normalizeText(element.textContent).includes(needle)) continue
-              element.setAttribute(DECO_ATTR, rule.id)
+              if (!wanted.has(element)) wanted.set(element, rule.id)
+              const marked = typeof element.getAttribute === 'function'
+                ? element.getAttribute(DECO_ATTR)
+                : (element.attributes !== undefined ? element.attributes[DECO_ATTR] : undefined)
+              if (marked !== rule.id) element.setAttribute(DECO_ATTR, rule.id)
               applied += 1
             }
             counts[rule.id] = { matches: applied, invalid: false, empty: false }
@@ -5055,6 +5056,10 @@ window.__ModuleLoader__.load({
                 presets[target.id] = 0
               }
             }
+          }
+          for (const element of document.querySelectorAll('[' + DECO_ATTR + ']')) {
+            if (element.classList !== undefined && element.classList.contains('dshui-deco-demo-text')) continue
+            if (!wanted.has(element) && typeof element.removeAttribute === 'function') element.removeAttribute(DECO_ATTR)
           }
           setDecoState({ rules: counts, presets, last })
         }
@@ -5094,10 +5099,7 @@ window.__ModuleLoader__.load({
           const rows = document.querySelectorAll('[data-row-key^="session:"]')
           let count = 0
           const catalog = []
-          for (const row of rows) if (typeof row.removeAttribute === 'function') {
-            row.removeAttribute('data-dshui-session-active')
-            row.removeAttribute('data-dshui-session-key')
-          }
+          const seen = new Set()
           for (const row of rows) {
             if (typeof row.getAttribute !== 'function') continue
             const key = row.getAttribute('data-row-key') || ''
@@ -5105,15 +5107,30 @@ window.__ModuleLoader__.load({
             if (id === '') continue
             const raw = typeof row.textContent === 'string' ? row.textContent.replace(/\s+/g, ' ').trim() : ''
             const label = raw === '' ? id : raw.slice(0, 48)
-            row.setAttribute('data-dshui-session-key', id)
+            seen.add(id)
+            // Only write when the value actually differs, otherwise every
+            // scan re-mounts the row's background image and the picture
+            // visibly flickers (animated ones restart).
+            if (row.getAttribute('data-dshui-session-key') !== id) row.setAttribute('data-dshui-session-key', id)
             catalog.push({ id, label })
             const cls = typeof row.className === 'string' ? row.className : ''
             const selected = row.getAttribute('aria-selected') === 'true'
               || row.getAttribute('aria-current') === 'true'
               || cls.includes('selected')
             if (selected) {
-              row.setAttribute('data-dshui-session-active', '1')
+              if (row.getAttribute('data-dshui-session-active') !== '1') row.setAttribute('data-dshui-session-active', '1')
               count += 1
+            } else {
+              if (row.hasAttribute('data-dshui-session-active')) row.removeAttribute('data-dshui-session-active')
+            }
+          }
+          for (const row of rows) {
+            if (typeof row.getAttribute !== 'function') continue
+            const key = row.getAttribute('data-row-key') || ''
+            const id = key.startsWith('session:') ? key.slice('session:'.length) : ''
+            if (id !== '' && !seen.has(id)) {
+              if (row.hasAttribute('data-dshui-session-key')) row.removeAttribute('data-dshui-session-key')
+              if (row.hasAttribute('data-dshui-session-active')) row.removeAttribute('data-dshui-session-active')
             }
           }
           setSessionMark({ count })
@@ -5137,7 +5154,7 @@ window.__ModuleLoader__.load({
         const paintActivePanel = () => {
           const entries = document.querySelectorAll('div[class*="panelEntry"]')
           const known = current.panels !== undefined ? current.panels : {}
-          for (const entry of entries) entry.removeAttribute('data-dshui-panel-active')
+          let marked = null
           for (const entry of entries) {
             const row = entry.querySelector('button[aria-current="page"]')
             if (row === null) continue
@@ -5147,8 +5164,12 @@ window.__ModuleLoader__.load({
             for (const [key, value] of Object.entries(known)) {
               if (value !== null && typeof value === 'object' && value.label === label) { id = key; break }
             }
-            entry.setAttribute('data-dshui-panel-active', id)
+            marked = entry
+            if (entry.getAttribute('data-dshui-panel-active') !== id) entry.setAttribute('data-dshui-panel-active', id)
             break
+          }
+          for (const entry of entries) {
+            if (entry !== marked && typeof entry.removeAttribute === 'function') entry.removeAttribute('data-dshui-panel-active')
           }
         }
         panelScan = paintActivePanel

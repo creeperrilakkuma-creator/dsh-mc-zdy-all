@@ -935,6 +935,10 @@ window.__ModuleLoader__.load({
           if (typeof entry.color === 'string' && entry.color !== '') row.color = entry.color.slice(0, 80)
           if (typeof entry.iconColor === 'string' && entry.iconColor !== '') row.iconColor = entry.iconColor.slice(0, 80)
           if (typeof entry.text === 'string' && entry.text !== '') row.text = entry.text.slice(0, 80)
+          if (typeof entry.image === 'string') row.image = entry.image.slice(0, 4000000)
+          if (['height', 'cover', 'contain', 'tile'].includes(entry.fit)) row.fit = entry.fit
+          if (typeof entry.zoom === 'number' && Number.isFinite(entry.zoom)) row.zoom = clamp(entry.zoom, 0.01, 4)
+          if (entry.pixelated === true) row.pixelated = true
           out.sessions[id] = row
         }
       }
@@ -1892,6 +1896,13 @@ window.__ModuleLoader__.load({
         const icon = typeof entry.iconColor === 'string' ? entry.iconColor : ''
         const text = typeof entry.text === 'string' ? entry.text : ''
         if (color !== '') lines.push(selector + ', ' + selector + ' > * { background-color: color-mix(in srgb, ' + color + ' 25%, transparent) !important; border-radius: 8px; }')
+        const image = typeof entry.image === 'string' ? entry.image.trim() : ''
+        if (image !== '') {
+          const zoom = clamp(typeof entry.zoom === 'number' ? entry.zoom : 1, 0.01, 4)
+          const size = entry.fit === 'cover' ? 'cover' : entry.fit === 'contain' ? 'contain' : 'auto calc(100% * ' + zoom + ')'
+          const repeat = entry.fit === 'tile' ? 'repeat-x' : 'no-repeat'
+          lines.push(selector + ' { background-image: url("' + image.replace(/"/g, '\\"') + '"); background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;' + (entry.pixelated === true ? ' image-rendering: pixelated;' : '') + ' }')
+        }
         if (text !== '') lines.push(selector + ', ' + selector + ' * { color: ' + text + ' !important; }')
         if (icon !== '') lines.push(selector + ' svg, ' + selector + ' svg * { color: ' + icon + ' !important; fill: ' + icon + ' !important; }')
       }
@@ -2084,6 +2095,8 @@ window.__ModuleLoader__.load({
       sessionsPerHint: 'Every session row the self-check finds gets its own colours here. Empty means it follows the rule above.',
       sessionsFound: 'Sessions found:',
       sessionsEmpty: 'No session row discovered yet.',
+      sessionsPicTitle: 'Session picture',
+      sessionsPicHint: 'Pick one session and give it its own picture, fit and size. It only paints that row.',
       activePreviewSample: 'Sample session',
       activeHint: 'Tints the session row you are looking at, and recolours the custom icon beside it.',
       activeEnable: 'Highlight the session I am in',
@@ -2325,6 +2338,8 @@ window.__ModuleLoader__.load({
       sessionsPerHint: '自检发现的每个会话行都有自己的一组颜色。留空则跟随上面的统一规则。',
       sessionsFound: '已发现会话：',
       sessionsEmpty: '还没有发现会话行。',
+      sessionsPicTitle: '会话图片',
+      sessionsPicHint: '选中一个会话，单独给它配图片、适配和大小，只作用在那一行。',
       activePreviewSample: '示例会话标题',
       activeHint: '给正在查看的那个会话行上色，左侧自定义图标也会跟着变色。',
       activeEnable: '高亮我所在的会话',
@@ -4338,6 +4353,19 @@ window.__ModuleLoader__.load({
           draft.sessions[id] = { ...base, ...values }
         })
       }
+      const sessionFileRef = useRef(null)
+      const [pictureTarget, setPictureTarget] = useState('')
+      const pictureId = pictureTarget !== '' ? pictureTarget : (catalog.length > 0 ? catalog[0].id : '')
+      const pictureEntry = pictureId !== '' && map[pictureId] !== undefined ? map[pictureId] : {}
+      const uploadSessionPicture = async (file) => {
+        if (!file || pictureId === '') return
+        try {
+          const picture = await readPicture(file)
+          patchSession(pictureId, { image: picture })
+        } catch (error) {
+          console.warn('[ui-studio] session picture failed', error)
+        }
+      }
       const uploadActive = async (file) => {
         if (!file) return
         try {
@@ -4467,6 +4495,66 @@ window.__ModuleLoader__.load({
               }),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patchSession(row.id, { color: '', iconColor: '', text: '' }) } }, t('partsReset')))
           })),
+        h(Section, { title: t('sessionsPicTitle'), note: t('sessionsPicHint'), onReset: () => { resetAt(['sessions']) }, resetTitle: t('resetDefault') },
+          catalog.length === 0 ? h('p', { className: 'dshui-hint' }, t('sessionsEmpty')) : null,
+          h('div', { className: 'dshui-choice' },
+            h('span', { className: 'dshui-choice-label' }, t('sessionsFound')),
+            h(Choice, {
+              items: catalog.map((row) => ({ value: row.id, label: row.label })),
+              value: pictureId,
+              onChange: (value) => { setPictureTarget(value) },
+            })),
+          h('label', { className: 'dshui-plain-field' },
+            h('span', { className: 'dshui-inline-label' }, t('activeImage')),
+            h(StudioField, {
+              value: pictureEntry.image !== undefined && pictureEntry.image.startsWith('data:') ? '' : (pictureEntry.image !== undefined ? pictureEntry.image : ''),
+              placeholder: 'https://…',
+              onChange: (event) => { if (pictureId !== '') patchSession(pictureId, { image: event.currentTarget.value }) },
+              'aria-label': t('activeImage'),
+            })),
+          h('div', { className: 'dshui-actions' },
+            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (sessionFileRef.current !== null) sessionFileRef.current.click() } }, t('activeUpload')),
+            h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { if (pictureId !== '') patchSession(pictureId, { image: '' }) } }, t('activeClear'))),
+          h('input', {
+            ref: sessionFileRef,
+            type: 'file',
+            accept: 'image/*',
+            style: { display: 'none' },
+            onChange: (event) => {
+              const target = event.currentTarget
+              const file = target.files && target.files[0]
+              target.value = ''
+              void uploadSessionPicture(file)
+            },
+          }),
+          h('div', { className: 'dshui-choice' },
+            h('span', { className: 'dshui-choice-label' }, t('activeFit')),
+            h(Choice, {
+              items: [{ value: 'height', label: t('fitHeight') }, { value: 'cover', label: t('fitCover') }, { value: 'contain', label: t('fitContain') }, { value: 'tile', label: t('fitTile') }],
+              value: pictureEntry.fit !== undefined ? pictureEntry.fit : 'height',
+              onChange: (value) => { if (pictureId !== '') patchSession(pictureId, { fit: value }) },
+            })),
+          h(Slider, {
+            label: t('activeZoom'),
+            min: 0.01,
+            max: 4,
+            step: 0.01,
+            value: pictureEntry.zoom !== undefined ? pictureEntry.zoom : 1,
+            display: Math.round((pictureEntry.zoom !== undefined ? pictureEntry.zoom : 1) * 100) + '%',
+            onChange: (value) => { if (pictureId !== '') patchSession(pictureId, { zoom: value }) },
+          }),
+          h('div', { className: 'dshui-toggle-row' },
+            h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+            h(StudioSwitch, {
+              checked: pictureEntry.pixelated === true,
+              label: t('iconPixelated'),
+              onChange: (next) => { if (pictureId !== '') patchSession(pictureId, { pixelated: next }) },
+            })),
+          h('div', { className: 'dshui-session-preview' },
+            h('span', { className: 'dshui-session-preview-row', style: activePreviewStyle({ ...pictureEntry, strength: 0.25 }) },
+              h('span', { className: 'dshui-session-preview-dot' }),
+              h('span', null, t('activePreviewSample'))),
+            h('span', { className: 'dshui-hint' }, t('activePreview')))),
       )
     }
 

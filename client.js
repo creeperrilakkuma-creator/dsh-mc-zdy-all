@@ -1878,7 +1878,13 @@ window.__ModuleLoader__.load({
       if (text !== '') {
         lines.push('body[data-dshui-studio="on"] div[data-dshui-panel-active], body[data-dshui-studio="on"] div[data-dshui-panel-active] * { color: ' + text + ' !important; }')
       }
-      if (icon !== '') lines.push(wrapper + ' svg, ' + wrapper + ' [data-dshui-deco]::before { color: ' + icon + ' !important; }')
+      if (icon !== '') {
+        lines.push(wrapper + ' svg, ' + wrapper + ' [data-dshui-deco]::before { color: ' + icon + ' !important; }')
+        /* The unpin (pin) control paints its glyph with its own fill, so it
+           needs the colour forced on the svg and its children as well. */
+        lines.push(wrapper + ' [class*="panelUnpin"] { color: ' + icon + ' !important; }')
+        lines.push(wrapper + ' [class*="panelUnpin"] svg, ' + wrapper + ' [class*="panelUnpin"] svg * { color: ' + icon + ' !important; fill: ' + icon + ' !important; stroke: ' + icon + ' !important; }')
+      }
       const panels = cfg.panels !== undefined ? cfg.panels : {}
       for (const [id, entry] of Object.entries(panels)) {
         if (entry === null || typeof entry !== 'object') continue

@@ -1336,3 +1336,36 @@
   color: var(--dshui-ui);
   border-color: color-mix(in srgb, var(--dshui-accent) 45%, var(--dshui-line));
 }
+/* --- session highlight preview ------------------------------------ */
+
+.dshui-session-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dshui-session-preview-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 220px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dshui-line);
+  color: var(--dshui-ui);
+  font-size: 12.5px;
+  overflow: hidden;
+  white-space: nowrap;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.dshui-session-preview-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--dshui-ui) 22%, transparent);
+  flex: none;
+}

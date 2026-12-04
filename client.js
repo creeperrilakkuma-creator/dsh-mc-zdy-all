@@ -1781,7 +1781,8 @@ window.__ModuleLoader__.load({
       }
       const lines = [
         row + ', ' + row + ' > * { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
-          + (text !== '' ? ' color: ' + text + ' !important;' : '') + paint + ' }',
+          + paint + ' }',
+        text !== '' ? 'body[data-dshui-studio="on"] [data-dshui-session-active], body[data-dshui-studio="on"] [data-dshui-session-active] * { color: ' + text + ' !important; }' : '',
       ]
       if (icon !== '') {
         lines.push(row + ' [data-dshui-deco]::before, ' + row + '[data-dshui-deco]::before { color: ' + icon + ' !important; background-color: ' + icon + ' !important; }')
@@ -1873,8 +1874,10 @@ window.__ModuleLoader__.load({
           + ' background-position: center;'
           + (pa.pixelated === true ? ' image-rendering: pixelated;' : '')
       const body = (tint) => ' background-color: color-mix(in srgb, ' + tint + ' ' + Math.round(strength * 100) + '%, transparent) !important;' + paint
-        + (text !== '' ? ' color: ' + text + ' !important;' : '')
       lines.push(wrapper + ' {' + body(color) + ' }')
+      if (text !== '') {
+        lines.push('body[data-dshui-studio="on"] div[data-dshui-panel-active], body[data-dshui-studio="on"] div[data-dshui-panel-active] * { color: ' + text + ' !important; }')
+      }
       if (icon !== '') lines.push(wrapper + ' svg, ' + wrapper + ' [data-dshui-deco]::before { color: ' + icon + ' !important; }')
       const panels = cfg.panels !== undefined ? cfg.panels : {}
       for (const [id, entry] of Object.entries(panels)) {

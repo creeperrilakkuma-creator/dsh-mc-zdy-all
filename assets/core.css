@@ -1369,3 +1369,84 @@
   background: color-mix(in srgb, var(--dshui-ui) 22%, transparent);
   flex: none;
 }
+
+/* --- inline setting previews -------------------------------------- */
+
+.dshui-setting-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dshui-setting-preview-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--dshui-line);
+  background-color: var(--dshui-sunken);
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.dshui-setting-preview-label {
+  font-size: 11.5px;
+  color: var(--dshui-faint);
+}
+
+.dshui-theme-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid;
+}
+
+.dshui-theme-chip-sheet {
+  width: 46px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid;
+  flex: none;
+}
+
+.dshui-theme-chip-line {
+  width: 58px;
+  height: 4px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.dshui-theme-chip-accent {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  margin-left: auto;
+  flex: none;
+}
+
+.dshui-layout-chip,
+.dshui-modal-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 14px;
+  border: 1px solid var(--dshui-line);
+  background-repeat: no-repeat;
+  background-position: center;
+  color: var(--dshui-ui);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.dshui-layout-chip {
+  background-color: var(--dshui-card);
+}

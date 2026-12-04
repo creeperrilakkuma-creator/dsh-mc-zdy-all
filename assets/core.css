@@ -1468,3 +1468,10 @@
   flex: none;
   overflow: hidden;
 }
+
+/* file-picker chip used by the per-session rows */
+.dshui-chip-file {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}

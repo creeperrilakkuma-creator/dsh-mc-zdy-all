@@ -1900,13 +1900,6 @@ window.__ModuleLoader__.load({
           const zoom = clamp(typeof entry.zoom === 'number' ? entry.zoom : 1, 0.01, 4)
           const size = entry.fit === 'cover' ? 'cover' : entry.fit === 'contain' ? 'contain' : 'auto calc(100% * ' + zoom + ')'
           const repeat = entry.fit === 'tile' ? 'repeat-x' : 'no-repeat'
-          lines.push(selector + ' { position: relative; isolation: isolate; }')
-          lines.push(selector + ' > * { position: relative; z-index: 1; }')
-          lines.push(selector + '::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;'
-            + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
-            + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
-            + (entry.pixelated === true ? ' image-rendering: pixelated;' : '')
-            + ' }')
         }
         if (text !== '') lines.push(selector + ', ' + selector + ' * { color: ' + text + ' !important; }')
         if (icon !== '') lines.push(selector + ' svg, ' + selector + ' svg * { color: ' + icon + ' !important; fill: ' + icon + ' !important; }')
@@ -4504,82 +4497,8 @@ window.__ModuleLoader__.load({
                 value: entry.text !== undefined ? entry.text : '',
                 onChange: (value) => { patchSession(row.id, { text: value }) },
               }),
-              h('label', { className: 'dshui-chip dshui-chip-file' },
-                t('activeUpload'),
-                h('input', {
-                  type: 'file',
-                  accept: 'image/*',
-                  style: { display: 'none' },
-                  onChange: (event) => {
-                    const target = event.currentTarget
-                    const file = target.files && target.files[0]
-                    target.value = ''
-                    if (file) void readPicture(file).then((picture) => { patchSession(row.id, { image: picture }) })
-                  },
-                })),
-              h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patchSession(row.id, { image: '' }) } }, t('activeClear')),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patchSession(row.id, { color: '', iconColor: '', text: '' }) } }, t('partsReset')))
           })),
-        h(Section, { title: t('sessionsPicTitle'), note: t('sessionsPicHint'), onReset: () => { resetAt(['sessions']) }, resetTitle: t('resetDefault') },
-          catalog.length === 0 ? h('p', { className: 'dshui-hint' }, t('sessionsEmpty')) : null,
-          h('div', { className: 'dshui-choice' },
-            h('span', { className: 'dshui-choice-label' }, t('sessionsFound')),
-            h(Choice, {
-              items: catalog.map((row) => ({ value: row.id, label: row.label })),
-              value: pictureId,
-              onChange: (value) => { setPictureTarget(value) },
-            })),
-          h('label', { className: 'dshui-plain-field' },
-            h('span', { className: 'dshui-inline-label' }, t('activeImage')),
-            h(StudioField, {
-              value: pictureEntry.image !== undefined && pictureEntry.image.startsWith('data:') ? '' : (pictureEntry.image !== undefined ? pictureEntry.image : ''),
-              placeholder: 'https://…',
-              onChange: (event) => { if (pictureId !== '') patchSession(pictureId, { image: event.currentTarget.value }) },
-              'aria-label': t('activeImage'),
-            })),
-          h('div', { className: 'dshui-actions' },
-            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (sessionFileRef.current !== null) sessionFileRef.current.click() } }, t('activeUpload')),
-            h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { if (pictureId !== '') patchSession(pictureId, { image: '' }) } }, t('activeClear'))),
-          h('input', {
-            ref: sessionFileRef,
-            type: 'file',
-            accept: 'image/*',
-            style: { display: 'none' },
-            onChange: (event) => {
-              const target = event.currentTarget
-              const file = target.files && target.files[0]
-              target.value = ''
-              void uploadSessionPicture(file)
-            },
-          }),
-          h('div', { className: 'dshui-choice' },
-            h('span', { className: 'dshui-choice-label' }, t('activeFit')),
-            h(Choice, {
-              items: [{ value: 'height', label: t('fitHeight') }, { value: 'cover', label: t('fitCover') }, { value: 'contain', label: t('fitContain') }, { value: 'tile', label: t('fitTile') }],
-              value: pictureEntry.fit !== undefined ? pictureEntry.fit : 'height',
-              onChange: (value) => { if (pictureId !== '') patchSession(pictureId, { fit: value }) },
-            })),
-          h(Slider, {
-            label: t('activeZoom'),
-            min: 0.01,
-            max: 4,
-            step: 0.01,
-            value: pictureEntry.zoom !== undefined ? pictureEntry.zoom : 1,
-            display: Math.round((pictureEntry.zoom !== undefined ? pictureEntry.zoom : 1) * 100) + '%',
-            onChange: (value) => { if (pictureId !== '') patchSession(pictureId, { zoom: value }) },
-          }),
-          h('div', { className: 'dshui-toggle-row' },
-            h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
-            h(StudioSwitch, {
-              checked: pictureEntry.pixelated === true,
-              label: t('iconPixelated'),
-              onChange: (next) => { if (pictureId !== '') patchSession(pictureId, { pixelated: next }) },
-            })),
-          h('div', { className: 'dshui-session-preview' },
-            h('span', { className: 'dshui-session-preview-row', style: activePreviewStyle({ ...pictureEntry, strength: 0.25 }) },
-              h('span', { className: 'dshui-session-preview-dot' }),
-              h('span', null, t('activePreviewSample'))),
-            h('span', { className: 'dshui-hint' }, t('activePreview')))),
       )
     }
 
@@ -5046,6 +4965,9 @@ window.__ModuleLoader__.load({
             for (const element of nodes) {
               if (applied >= 400) break
               if (element.closest('.dshui-root') !== null) continue
+              // Session-row icons are left to the host: painting them here made
+              // the little block next to every session title flash on repaint.
+              if (element.closest('[data-row-key^="session:"]') !== null) continue
               if (needle !== '' && !normalizeText(element.textContent).includes(needle)) continue
               if (!wanted.has(element)) wanted.set(element, rule.id)
               const marked = typeof element.getAttribute === 'function'

@@ -1527,3 +1527,42 @@
   border: 1px solid var(--dshui-line);
   background: color-mix(in srgb, var(--dshui-sunken) 50%, transparent);
 }
+/* --- custom picture slots ----------------------------------------- */
+
+#dshui-slot-icons {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dshui-slot-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.dshui-slot-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px dashed color-mix(in srgb, var(--dshui-accent) 40%, var(--dshui-line));
+  background: color-mix(in srgb, var(--dshui-sunken) 45%, transparent);
+}
+
+.dshui-slot-selector {
+  font-family: var(--dshui-font-code);
+  font-size: 11.5px;
+  color: var(--dshui-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -971,6 +971,7 @@ window.__ModuleLoader__.load({
           if (typeof item.dx === 'number' && Number.isFinite(item.dx)) row.dx = clamp(item.dx, -96, 96)
           if (typeof item.dy === 'number' && Number.isFinite(item.dy)) row.dy = clamp(item.dy, -96, 96)
           if (item.crisp === true) row.crisp = true
+          if (item.hideHost === true) row.hideHost = true
           out.slots.push(row)
         }
       }
@@ -2089,7 +2090,7 @@ window.__ModuleLoader__.load({
         sections.push(modalCss(cfg))
         sections.push(activeCss(cfg))
         sections.push(sessionHlCss(cfg))
-        sections.push('[data-dshui-mode-hide] { visibility: hidden !important; }')
+        sections.push('[data-dshui-mode-hide], [data-dshui-slot-hide] { visibility: hidden !important; }')
         sections.push(panelActiveCss(cfg))
         sections.push(panelIconCss(cfg))
         sections.push(sessionPerCss(cfg))
@@ -2229,6 +2230,7 @@ window.__ModuleLoader__.load({
       slotEmpty: 'No slot yet — press “Pick an element”, then click the spot you want to decorate.',
       slotOffsetX: 'Offset X',
       slotOffsetY: 'Offset Y',
+      slotHideHost: 'Replace the original (hide it)',
       pluginSelfCheck: 'Self-check',
       pluginSelfCheckNote: 'Watches the sidebar and writes a settings row for every entry it finds, including ones added later.',
       pluginFound: 'Sidebar entries found:',
@@ -2478,6 +2480,7 @@ window.__ModuleLoader__.load({
       slotEmpty: '还没有插槽——按「拾取元素」，然后点你想装饰的位置。',
       slotOffsetX: '水平偏移',
       slotOffsetY: '垂直偏移',
+      slotHideHost: '替换原图（隐藏原元素）',
       pluginSelfCheck: '自检',
       pluginSelfCheckNote: '监视侧栏，为发现的每一个条目自动生成设置项，之后新增的插件也一样。',
       pluginFound: '已发现侧栏条目：',
@@ -5034,6 +5037,13 @@ window.__ModuleLoader__.load({
                   checked: row.crisp === true,
                   label: t('iconPixelated'),
                   onChange: (next) => { patchSlot(row.selector, { crisp: next }) },
+                })),
+              h('div', { className: 'dshui-toggle-row' },
+                h('span', { className: 'dshui-toggle-label' }, t('slotHideHost')),
+                h(StudioSwitch, {
+                  checked: row.hideHost === true,
+                  label: t('slotHideHost'),
+                  onChange: (next) => { patchSlot(row.selector, { hideHost: next }) },
                 })))
           }),
           h('input', {
@@ -5372,10 +5382,12 @@ window.__ModuleLoader__.load({
           if (typeof document.querySelectorAll !== 'function') return
           if (cfg === null || cfg === undefined || cfg.enabled === false) {
             clearSlotLayer()
+            for (const node of document.querySelectorAll('[data-dshui-slot-hide]')) node.removeAttribute('data-dshui-slot-hide')
             return
           }
           const rows = Array.isArray(cfg.slots) ? cfg.slots : []
           const wanted = new Set()
+          const hidden = new Set()
           let layer = null
           for (const row of rows) {
             if (row === null || typeof row !== 'object') continue
@@ -5421,7 +5433,14 @@ window.__ModuleLoader__.load({
               }
               const crisp = row.crisp === true ? 'pixelated' : 'auto'
               if (node.style.imageRendering !== crisp) node.style.imageRendering = crisp
+              if (row.hideHost === true) {
+                if (typeof target.setAttribute === 'function') target.setAttribute('data-dshui-slot-hide', '1')
+                hidden.add(target)
+              }
             }
+          }
+          for (const target of document.querySelectorAll('[data-dshui-slot-hide]')) {
+            if (!hidden.has(target) && typeof target.removeAttribute === 'function') target.removeAttribute('data-dshui-slot-hide')
           }
           for (const [id, node] of [...slotNodes]) {
             if (wanted.has(id)) {

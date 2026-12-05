@@ -4955,14 +4955,25 @@ window.__ModuleLoader__.load({
                 host.appendChild(node)
                 decoOverlayNodes.set(id, node)
               }
-              node.style.left = Math.round(rule.position === 'after' ? rect.right - size - gap : rect.left + gap) + 'px'
-              node.style.top = Math.round(rect.top + (rect.height - size) / 2) + 'px'
-              node.style.width = size + 'px'
-              node.style.height = size + 'px'
-              node.textContent = source === '' ? emoji : ''
-              node.style.fontSize = Math.round(size * 0.92) + 'px'
-              node.style.backgroundImage = source === '' ? 'none' : 'url("' + source + '")'
-              node.style.imageRendering = rule.pixelated === true ? 'pixelated' : 'auto'
+              // Write only what changed: reassigning a data-URL background
+              // (or the text) makes the browser decode and repaint it again,
+              // which is exactly the blink we are trying to remove.
+              const left = Math.round(rule.position === 'after' ? rect.right - size - gap : rect.left + gap) + 'px'
+              const top = Math.round(rect.top + (rect.height - size) / 2) + 'px'
+              const width = size + 'px'
+              if (node.style.left !== left) node.style.left = left
+              if (node.style.top !== top) node.style.top = top
+              if (node.style.width !== width) { node.style.width = width; node.style.height = width }
+              const text = source === '' ? emoji : ''
+              if (node.getAttribute('data-src') !== source || node.textContent !== text) {
+                node.setAttribute('data-src', source)
+                node.textContent = text
+                node.style.backgroundImage = source === '' ? 'none' : 'url("' + source + '")'
+              }
+              const fontSize = Math.round(size * 0.92) + 'px'
+              if (node.style.fontSize !== fontSize) node.style.fontSize = fontSize
+              const crisps = rule.pixelated === true ? 'pixelated' : 'auto'
+              if (node.style.imageRendering !== crisps) node.style.imageRendering = crisps
             }
           }
           for (const [id, node] of [...decoOverlayNodes]) {

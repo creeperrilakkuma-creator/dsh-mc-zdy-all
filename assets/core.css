@@ -1475,3 +1475,24 @@
   display: inline-flex;
   align-items: center;
 }
+/* --- session icon overlay ----------------------------------------- */
+
+#dshui-deco-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dshui-deco-overlay-icon {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  line-height: 1;
+  pointer-events: none;
+}

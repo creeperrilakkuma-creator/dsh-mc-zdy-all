@@ -1105,10 +1105,9 @@ window.__ModuleLoader__.load({
     }
 
     function setSessionCatalog(next) {
-      const same = next.length === sessionCatalog.length && next.every((row, index) => {
-        const old = sessionCatalog[index]
-        return old.id === row.id && old.label === row.label
-      })
+      // Compare ids only: labels embed a relative timestamp ("3 minutes") that
+      // changes over time, and republishing on that alone re-rendered the list.
+      const same = next.length === sessionCatalog.length && next.every((row, index) => sessionCatalog[index].id === row.id)
       if (same) return
       sessionCatalog = next
       for (const listener of [...sessionCatalogListeners]) {
@@ -1902,7 +1901,8 @@ window.__ModuleLoader__.load({
           const size = entry.fit === 'cover' ? 'cover' : entry.fit === 'contain' ? 'contain' : 'auto calc(100% * ' + zoom + ')'
           const repeat = entry.fit === 'tile' ? 'repeat-x' : 'no-repeat'
           lines.push(selector + ' { position: relative; isolation: isolate; }')
-          lines.push(selector + '::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;'
+          lines.push(selector + ' > * { position: relative; z-index: 1; }')
+          lines.push(selector + '::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;'
             + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
             + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
             + (entry.pixelated === true ? ' image-rendering: pixelated;' : '')

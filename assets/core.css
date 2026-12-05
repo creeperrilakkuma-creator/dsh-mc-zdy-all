@@ -1491,3 +1491,9 @@
 .dshui-icon-row.is-active {
   border-color: color-mix(in srgb, var(--dshui-accent) 55%, var(--dshui-line));
 }
+/* A clear break between the two groups of a session editor. */
+.dshui-group-title.is-divider {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--dshui-line);
+}

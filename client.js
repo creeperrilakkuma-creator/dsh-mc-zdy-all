@@ -4344,13 +4344,6 @@ window.__ModuleLoader__.load({
       const mark = useSessionMark()
       const catalog = useSessionCatalog()
       const map = cfg.sessions !== undefined ? cfg.sessions : {}
-      const patchSession = (id, values) => {
-        update((draft) => {
-          if (draft.sessions === undefined) draft.sessions = {}
-          const base = draft.sessions[id] !== undefined ? draft.sessions[id] : { label: id }
-          draft.sessions[id] = { ...base, ...values }
-        })
-      }
       const sessionFileRef = useRef(null)
       const [pictureTarget, setPictureTarget] = useState('')
       const pictureId = pictureTarget !== '' ? pictureTarget : (catalog.length > 0 ? catalog[0].id : '')
@@ -4460,44 +4453,6 @@ window.__ModuleLoader__.load({
             label: t('activeText'),
             value: cfg.active.text !== undefined ? cfg.active.text : '',
             onChange: (value) => { setActive({ text: value }) },
-          })),
-        h(Section, { title: t('sessionsPerTitle'), note: t('sessionsPerHint'), onReset: () => { resetAt(['sessions']) }, resetTitle: t('resetDefault') },
-          h('div', { className: 'dshui-deco-counts' },
-            h('span', { className: 'dshui-hint' }, t('sessionsFound') + ' ' + String(catalog.length)),
-            h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { if (typeof sessionScan === 'function') sessionScan() } }, t('activeRescan'))),
-          catalog.length === 0 ? h('p', { className: 'dshui-hint' }, t('sessionsEmpty')) : null,
-          catalog.map((row) => {
-            const entry = map[row.id] !== undefined ? map[row.id] : {}
-            const chip = typeof entry.color === 'string' && entry.color !== '' ? entry.color : undefined
-            let preview = {}
-            if (chip !== undefined) preview = { background: 'color-mix(in srgb, ' + chip + ' 28%, transparent)' }
-            // A per-row thumbnail, so two sessions with two different pictures
-            // are visibly different right in the list.
-            const rowImage = typeof entry.image === 'string' ? entry.image.trim() : ''
-            if (rowImage !== '') {
-              preview = { ...preview, backgroundImage: 'url("' + rowImage.replace(/"/g, '\\"') + '")', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }
-            }
-            return h('div', { key: row.id, className: 'dshui-icon-row' },
-              h('span', { className: 'dshui-session-chip', style: preview }, typeof row.label === 'string' ? row.label.slice(0, 1) : '·'),
-              h('div', { className: 'dshui-icon-meta' },
-                h('span', { className: 'dshui-icon-label' }, row.label),
-                h('code', { className: 'dshui-icon-id' }, row.id)),
-              h(ColorField, {
-                label: t('pluginActiveColor'),
-                value: entry.color !== undefined ? entry.color : '',
-                onChange: (value) => { patchSession(row.id, { color: value }) },
-              }),
-              h(ColorField, {
-                label: t('pluginActiveIcon'),
-                value: entry.iconColor !== undefined ? entry.iconColor : '',
-                onChange: (value) => { patchSession(row.id, { iconColor: value }) },
-              }),
-              h(ColorField, {
-                label: t('pluginActiveText'),
-                value: entry.text !== undefined ? entry.text : '',
-                onChange: (value) => { patchSession(row.id, { text: value }) },
-              }),
-              h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patchSession(row.id, { color: '', iconColor: '', text: '' }) } }, t('partsReset')))
           })),
       )
     }
@@ -4965,9 +4920,6 @@ window.__ModuleLoader__.load({
             for (const element of nodes) {
               if (applied >= 400) break
               if (element.closest('.dshui-root') !== null) continue
-              // Session-row icons are left to the host: painting them here made
-              // the little block next to every session title flash on repaint.
-              if (element.closest('[data-row-key^="session:"]') !== null) continue
               if (needle !== '' && !normalizeText(element.textContent).includes(needle)) continue
               if (!wanted.has(element)) wanted.set(element, rule.id)
               const marked = typeof element.getAttribute === 'function'

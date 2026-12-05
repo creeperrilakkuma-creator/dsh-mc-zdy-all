@@ -1901,7 +1901,12 @@ window.__ModuleLoader__.load({
           const zoom = clamp(typeof entry.zoom === 'number' ? entry.zoom : 1, 0.01, 4)
           const size = entry.fit === 'cover' ? 'cover' : entry.fit === 'contain' ? 'contain' : 'auto calc(100% * ' + zoom + ')'
           const repeat = entry.fit === 'tile' ? 'repeat-x' : 'no-repeat'
-          lines.push(selector + ' { background-image: url("' + image.replace(/"/g, '\\"') + '"); background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;' + (entry.pixelated === true ? ' image-rendering: pixelated;' : '') + ' }')
+          lines.push(selector + ' { position: relative; isolation: isolate; }')
+          lines.push(selector + '::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;'
+            + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
+            + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
+            + (entry.pixelated === true ? ' image-rendering: pixelated;' : '')
+            + ' }')
         }
         if (text !== '') lines.push(selector + ', ' + selector + ' * { color: ' + text + ' !important; }')
         if (icon !== '') lines.push(selector + ' svg, ' + selector + ' svg * { color: ' + icon + ' !important; fill: ' + icon + ' !important; }')

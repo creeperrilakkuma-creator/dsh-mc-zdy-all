@@ -1478,3 +1478,16 @@
 .dshui-session-menu-item:hover {
   background: color-mix(in srgb, var(--dshui-ui) 10%, transparent);
 }
+/* --- per-session editor grouping ---------------------------------- */
+
+.dshui-group-title {
+  display: block;
+  margin: 2px 0 -2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dshui-title-text, var(--dshui-ui));
+}
+
+.dshui-icon-row.is-active {
+  border-color: color-mix(in srgb, var(--dshui-accent) 55%, var(--dshui-line));
+}

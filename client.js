@@ -1201,6 +1201,7 @@ window.__ModuleLoader__.load({
         // Two extra text roles used by our own panels; empty = follow ink/muted.
         title: color(profile.title, profile.ink),
         note: color(profile.note, profile.muted),
+        noteSet: typeof profile.note === 'string' && profile.note !== '',
         line: color(profile.line),
         accent: color(profile.accent),
         primary: color(profile.primary, profile.ink),
@@ -1245,6 +1246,9 @@ window.__ModuleLoader__.load({
       const diffAdd = mix(sheet, parseColor('#22c55e'), dark ? 0.14 : 0.12)
       const diffDel = mix(sheet, parseColor('#ef4444'), dark ? 0.14 : 0.1)
       const darkSurface = dark ? up(panel, 0.2) : mix(ink, base, 0.14)
+      // A custom "note" colour replaces the derived description shades so every
+      // explanatory line in the app (plugin cards included) follows it.
+      const noteInk = p.noteSet ? p.note : mix(ink, base, dark ? 0.52 : 0.46)
 
       return {
         /* text roles of our own panels */
@@ -1281,8 +1285,8 @@ window.__ModuleLoader__.load({
         /* labels */
         '--dsw-alias-label-primary': withAlpha(ink, 1),
         '--dsw-alias-label-secondary': withAlpha(inkSoft, 1),
-        '--dsw-alias-label-tertiary': withAlpha(inkSofter, 1),
-        '--dsw-alias-label-caption': withAlpha(mix(ink, base, 0.62), 1),
+        '--dsw-alias-label-tertiary': withAlpha(noteInk, 1),
+        '--dsw-alias-label-caption': withAlpha(noteInk, 1),
         '--dsw-alias-label-dimmed': withAlpha(dark ? up(base, 0.16) : down(base, 0.14), 1),
         '--dsw-alias-label-primary-dimmed': withAlpha(inkDim, 1),
         '--dsw-alias-label-primary-inverted': withAlpha(dark ? base : '#ffffff', 1),

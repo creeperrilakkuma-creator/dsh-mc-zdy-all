@@ -1497,3 +1497,33 @@
   padding-top: 12px;
   border-top: 1px dashed var(--dshui-line);
 }
+/* --- per-mode icons ----------------------------------------------- */
+
+#dshui-mode-icons {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dshui-mode-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+  will-change: transform;
+}
+/* one mode's controls */
+.dshui-mode-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid var(--dshui-line);
+  background: color-mix(in srgb, var(--dshui-sunken) 50%, transparent);
+}

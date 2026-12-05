@@ -1783,15 +1783,14 @@ window.__ModuleLoader__.load({
         paint = (a.pixelated === true ? ' image-rendering: pixelated;' : '') + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
           + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
       }
-      // The tint is painted as a full-strength colour on its own layer and
-      // faded with opacity. Mixing the colour with "transparent" made the
-      // result depend on what sits behind the row (wallpaper, host
-      // gradients), so a red row could end up reading as purple mush.
+      // The row background is replaced, not covered: the host may paint the
+      // row and its children with translucent gradients, and an overlay let
+      // that show through. A solid background here plus transparent children
+      // leaves nothing but the chosen colour.
       const lines = [
-        row + ' { position: relative; isolation: isolate; }' + (paint === '' ? '' : '\n' + row + ' { ' + paint + ' }'),
-        row + '::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 8px; pointer-events: none;'
-          + ' background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, var(--dshui-panel-solid, #101613)); }',
-        row + ' > * { position: relative; z-index: 1; }',
+        row + ' { position: relative; background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, var(--dshui-panel-solid, #101613)) !important;'
+          + ' background-image: none !important; box-shadow: none !important; border-radius: 8px; }' + (paint === '' ? '' : '\n' + row + ' { ' + paint + ' }'),
+        row + ' > * { background-color: transparent !important; background-image: none !important; box-shadow: none !important; }',
         text !== '' ? 'body[data-dshui-studio="on"] [data-dshui-session-active], body[data-dshui-studio="on"] [data-dshui-session-active] * { color: ' + text + ' !important; }' : '',
       ]
       if (icon !== '') {
@@ -1873,10 +1872,8 @@ window.__ModuleLoader__.load({
         const strength = clamp(typeof hl.strength === 'number' ? hl.strength : 0.18, 0, 1)
         const text = typeof hl.text === 'string' ? hl.text : ''
         const icon = typeof hl.iconColor === 'string' ? hl.iconColor : ''
-        lines.push(selector + ' { position: relative; isolation: isolate; }')
-        lines.push(selector + '::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 8px; pointer-events: none;'
-          + ' background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, var(--dshui-panel-solid, #101613)); }')
-        lines.push(selector + ' > * { position: relative; z-index: 1; }')
+        lines.push(selector + ' { position: relative; background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, var(--dshui-panel-solid, #101613)) !important; background-image: none !important; box-shadow: none !important; border-radius: 8px; }')
+        lines.push(selector + ' > * { background-color: transparent !important; background-image: none !important; box-shadow: none !important; }')
         if (text !== '') lines.push(selector + ', ' + selector + ' * { color: ' + text + ' !important; }')
         if (icon !== '') lines.push(selector + ' { color: ' + icon + ' !important; }\n' + selector + ' svg { color: ' + icon + ' !important; }')
       }

@@ -1434,3 +1434,47 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* --- per-session icons -------------------------------------------- */
+
+#dshui-session-icons {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dshui-session-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  border-radius: 4px;
+  pointer-events: none;
+  will-change: transform;
+}
+/* --- session context-menu entry ----------------------------------- */
+
+.dshui-session-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dshui-ui);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dshui-session-menu-item:hover {
+  background: color-mix(in srgb, var(--dshui-ui) 10%, transparent);
+}

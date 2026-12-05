@@ -1128,6 +1128,29 @@ window.__ModuleLoader__.load({
     let sessionCatalog = []
     const sessionCatalogListeners = new Set()
 
+    /** How many places each mode name was found, for the Modes tab. */
+    let modeHits = {}
+    const modeHitListeners = new Set()
+
+    function subscribeModeHits(listener) {
+      modeHitListeners.add(listener)
+      return () => { modeHitListeners.delete(listener) }
+    }
+
+    function useModeHits() {
+      return useSyncExternalStore(subscribeModeHits, () => modeHits, () => modeHits)
+    }
+
+    function setModeHits(next) {
+      const before = JSON.stringify(modeHits)
+      const after = JSON.stringify(next)
+      if (before === after) return
+      modeHits = next
+      for (const listener of [...modeHitListeners]) {
+        try { listener() } catch (error) { console.warn('[ui-studio] mode hits failed', error) }
+      }
+    }
+
     function subscribeSessionCatalog(listener) {
       sessionCatalogListeners.add(listener)
       return () => { sessionCatalogListeners.delete(listener) }
@@ -2144,6 +2167,7 @@ window.__ModuleLoader__.load({
       modeDetailTitle: 'Size and shape',
       modeDetailHint: 'Applies to every place that mode appears.',
       modeHideHost: 'Hide the host avatar',
+      modeMatched: 'matched',
       pluginSelfCheck: 'Self-check',
       pluginSelfCheckNote: 'Watches the sidebar and writes a settings row for every entry it finds, including ones added later.',
       pluginFound: 'Sidebar entries found:',
@@ -2384,6 +2408,7 @@ window.__ModuleLoader__.load({
       modeDetailTitle: '大小与形状',
       modeDetailHint: '对该模式出现的所有位置生效。',
       modeHideHost: '隐藏原本的头像',
+      modeMatched: '已匹配',
       pluginSelfCheck: '自检',
       pluginSelfCheckNote: '监视侧栏，为发现的每一个条目自动生成设置项，之后新增的插件也一样。',
       pluginFound: '已发现侧栏条目：',
@@ -4184,6 +4209,7 @@ window.__ModuleLoader__.load({
       const cfg = props.cfg
       const t = props.t
       const rows = Array.isArray(cfg.modes) ? cfg.modes : []
+      const hits = useModeHits()
       const fileRef = useRef(null)
       const [target, setTarget] = useState('')
       const [draftName, setDraftName] = useState('')
@@ -4231,7 +4257,8 @@ window.__ModuleLoader__.load({
               h('span', { className: 'dshui-session-chip', style: chipStyle }, hasIcon ? '' : (row.name.slice(0, 1))),
               h('div', { className: 'dshui-icon-meta' },
                 h('span', { className: 'dshui-icon-label' }, row.name),
-                h('span', { className: 'dshui-icon-kind' }, hasIcon ? Math.round(size) + 'px' : t('modeNoIcon'))),
+                h('span', { className: 'dshui-icon-kind' },
+                  (hasIcon ? Math.round(size) + 'px' : t('modeNoIcon')) + ' · ' + t('modeMatched') + ' ' + String(hits[row.name] !== undefined ? hits[row.name] : 0))),
               h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setTarget(row.name); if (fileRef.current !== null) fileRef.current.click() } }, t('sessionIconUpload')),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patch(row.name, { icon: '' }) } }, t('sessionIconClear')),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { remove(row.name) } }, t('modeRemove')))
@@ -5085,25 +5112,51 @@ window.__ModuleLoader__.load({
           for (const node of document.querySelectorAll('[data-dshui-mode-hide]')) node.removeAttribute('data-dshui-mode-hide')
         }
 
+        /**
+         * Find every place a mode name is shown. A text node is the anchor: the
+         * label is its own text node while the wrapping element also carries the
+         * description, so matching whole-element text never found anything.
+         */
         function modeMatches(name) {
           const out = []
-          const wanted = String(name).trim()
+          const wanted = String(name).replace(/\s+/g, ' ').trim()
           if (wanted === '') return out
-          const all = document.querySelectorAll('span, div, p, button, [role="menuitem"], [role="option"]')
-          for (const node of all) {
-            if (node.closest('#dshui-mode-icons') !== null) continue
-            if (node.closest('.dshui-root') !== null) continue
-            const text = String(node.textContent || '').replace(/\s+/g, ' ').trim()
-            if (text !== wanted) continue
-            // keep the innermost match only; outer wrappers repeat the text
-            if (node.querySelector('span, div, p') !== null) continue
-            if (typeof node.getBoundingClientRect !== 'function') continue
-            const rect = node.getBoundingClientRect()
-            if (rect.width <= 0 || rect.height <= 0) continue
-            out.push({ node, rect })
-            if (out.length >= 40) break
+          if (typeof document.createTreeWalker !== 'function') return out
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+          let current = walker.nextNode()
+          while (current !== null && out.length < 40) {
+            const text = String(current.nodeValue || '').replace(/\s+/g, ' ').trim()
+            if (text !== '' && (text === wanted || text.indexOf(wanted) === 0)) {
+              const element = current.parentElement
+              if (element !== null && typeof element.getBoundingClientRect === 'function'
+                && element.closest('#dshui-mode-icons') === null
+                && element.closest('.dshui-root') === null) {
+                const rect = element.getBoundingClientRect()
+                if (rect.width > 0 && rect.height > 0) out.push({ node: element, rect })
+              }
+            }
+            current = walker.nextNode()
           }
           return out
+        }
+
+        /** The host avatar sitting just left of a label, when there is one. */
+        function avatarBefore(label, rect) {
+          let scope = label
+          for (let depth = 0; depth < 4; depth += 1) {
+            scope = scope.parentElement
+            if (scope === null) break
+            const candidates = scope.querySelectorAll('img, canvas, picture, [class*="avatar"], [class*="Avatar"]')
+            for (const node of candidates) {
+              if (node.contains(label) || label.contains(node)) continue
+              if (typeof node.getBoundingClientRect !== 'function') continue
+              const box = node.getBoundingClientRect()
+              if (box.width < 8 || box.height < 8) continue
+              if (box.right > rect.left + 6) continue
+              return { node, rect: box }
+            }
+          }
+          return null
         }
 
         function paintModeIcons(cfg) {
@@ -5115,12 +5168,17 @@ window.__ModuleLoader__.load({
           const rows = Array.isArray(cfg.modes) ? cfg.modes : []
           const wanted = new Set()
           toggledAvatars = new Set()
+          const counts = {}
+          for (const row of rows) {
+            if (row !== null && typeof row === 'object' && typeof row.name === 'string') counts[row.name] = 0
+          }
           let layer = null
           for (const row of rows) {
             if (row === null || typeof row !== 'object') continue
             const icon = typeof row.icon === 'string' ? row.icon.trim() : ''
             if (icon === '') continue
             const matches = modeMatches(row.name)
+            counts[row.name] = matches.length
             if (matches.length === 0) continue
             if (layer === null) layer = ensureModeIconLayer()
             const size = clamp(typeof row.size === 'number' ? row.size : 18, 8, 48)
@@ -5141,19 +5199,13 @@ window.__ModuleLoader__.load({
               const inMenu = hit.node.closest('[role="menu"], [role="listbox"], [role="dialog"]') !== null
               let x = Math.round(hit.rect.left - size - 6)
               let y = Math.round(hit.rect.top + (hit.rect.height - size) / 2)
-              if (!inMenu && row.hideHost === true) {
-                const holder = hit.node.parentElement
-                if (holder !== null) {
-                  const avatar = holder.querySelector('img, canvas, [class*="avatar"], [class*="Avatar"]')
-                  if (avatar !== null && typeof avatar.getBoundingClientRect === 'function') {
-                    const box = avatar.getBoundingClientRect()
-                    if (box.width > 0 && box.height > 0) {
-                      x = Math.round(box.left + (box.width - size) / 2)
-                      y = Math.round(box.top + (box.height - size) / 2)
-                      avatar.setAttribute('data-dshui-mode-hide', '1')
-                      toggledAvatars.add(avatar)
-                    }
-                  }
+              if (row.hideHost === true) {
+                const avatar = avatarBefore(hit.node, hit.rect)
+                if (avatar !== null) {
+                  x = Math.round(avatar.rect.left + (avatar.rect.width - size) / 2)
+                  y = Math.round(avatar.rect.top + (avatar.rect.height - size) / 2)
+                  avatar.node.setAttribute('data-dshui-mode-hide', '1')
+                  toggledAvatars.add(avatar.node)
                 }
               }
               const move = 'translate(' + x + 'px, ' + y + 'px)'
@@ -5169,6 +5221,7 @@ window.__ModuleLoader__.load({
               if (node.style.imageRendering !== crisp) node.style.imageRendering = crisp
             })
           }
+          try { setModeHits(counts) } catch {}
           for (const [id, node] of [...modeIconNodes]) {
             if (wanted.has(id)) {
               if (node.style.display === 'none') node.style.display = ''

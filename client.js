@@ -1721,13 +1721,18 @@ window.__ModuleLoader__.load({
         paint = (a.pixelated === true ? ' image-rendering: pixelated;' : '') + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
           + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
       }
+      // Only the row itself is tinted: painting the children as well turned the
+      // highlight into three separate pills (icon, title, meta) instead of one
+      // continuous bar.
       const lines = [
-        row + ', ' + row + ' > * { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
+        row + ' { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
           + paint + ' }',
         text !== '' ? 'body[data-dshui-studio="on"] [data-dshui-session-active], body[data-dshui-studio="on"] [data-dshui-session-active] * { color: ' + text + ' !important; }' : '',
       ]
       if (icon !== '') {
-        lines.push(row + ' { color: ' + icon + ' !important; background-color: ' + icon + ' !important; }')
+        // Recolour the glyph only: the row background stays the highlight tint,
+        // otherwise the icon colour would flood the whole bar.
+        lines.push(row + ' { color: ' + icon + ' !important; }')
         lines.push(row + ' svg { color: ' + icon + ' !important; }')
       }
       return lines.join('\n')

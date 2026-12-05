@@ -930,6 +930,8 @@ window.__ModuleLoader__.load({
           if (typeof entry.icon === 'string') row.icon = entry.icon.slice(0, 4000000)
           if (typeof entry.iconSize === 'number' && Number.isFinite(entry.iconSize)) row.iconSize = clamp(entry.iconSize, 8, 48)
           if (entry.iconPixelated === true) row.iconPixelated = true
+          if (typeof entry.iconRadius === 'number' && Number.isFinite(entry.iconRadius)) row.iconRadius = clamp(entry.iconRadius, 0, 50)
+          if (entry.iconShape === 'square' || entry.iconShape === 'rounded' || entry.iconShape === 'circle') row.iconShape = entry.iconShape
           if (typeof entry.image === 'string') row.image = entry.image.slice(0, 4000000)
           if (['height', 'cover', 'contain', 'tile'].includes(entry.fit)) row.fit = entry.fit
           if (typeof entry.zoom === 'number' && Number.isFinite(entry.zoom)) row.zoom = clamp(entry.zoom, 0.01, 4)
@@ -2082,6 +2084,12 @@ window.__ModuleLoader__.load({
       sessionIconEmpty: 'No session row discovered yet.',
       sessionIconUpload: 'Upload icon',
       sessionIconClear: 'Clear icon',
+      sessionIconShape: 'Shape',
+      sessionIconDone: 'Done',
+      sessionIconRadius: 'Corner radius',
+      shapeSquare: 'Square',
+      shapeRounded: 'Rounded',
+      shapeCircle: 'Circle',
       activeUpload: 'Upload picture',
       activeClear: 'Clear picture',
       activeFit: 'Picture fit',
@@ -2295,6 +2303,12 @@ window.__ModuleLoader__.load({
       sessionIconEmpty: '还没有发现会话行。',
       sessionIconUpload: '上传图标',
       sessionIconClear: '清除图标',
+      sessionIconShape: '形状',
+      sessionIconDone: '完成',
+      sessionIconRadius: '圆角',
+      shapeSquare: '方形',
+      shapeRounded: '圆角',
+      shapeCircle: '圆形',
       activeUpload: '上传图片',
       activeClear: '清除图片',
       activeFit: '图片适配',
@@ -4191,25 +4205,57 @@ window.__ModuleLoader__.load({
             const entry = map[row.id] !== undefined ? map[row.id] : {}
             const hasIcon = typeof entry.icon === 'string' && entry.icon !== ''
             const size = typeof entry.iconSize === 'number' ? entry.iconSize : 18
+            const shape = entry.iconShape === 'circle' ? '50%'
+              : entry.iconShape === 'square' ? '0px'
+                : Math.round((typeof entry.iconRadius === 'number' ? entry.iconRadius : 8) / 100 * size) + 'px'
             const chipStyle = hasIcon
-              ? { backgroundImage: 'url("' + entry.icon.replace(/"/g, '\\"') + '")', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center' }
+              ? { backgroundImage: 'url("' + entry.icon.replace(/"/g, '\\"') + '")', backgroundSize: 'contain', backgroundRepeat: 'no-repeat', backgroundPosition: 'center', borderRadius: shape, imageRendering: entry.iconPixelated === true ? 'pixelated' : 'auto' }
               : {}
-            return h('div', { key: row.id, className: 'dshui-icon-row' + (iconTarget === row.id ? ' is-active' : '') },
-              h('span', { className: 'dshui-session-chip', style: chipStyle }, hasIcon ? '' : (typeof row.label === 'string' && row.label !== '' ? row.label.slice(0, 1) : '·')),
-              h('div', { className: 'dshui-icon-meta' },
-                h('span', { className: 'dshui-icon-label' }, row.label),
-                h('code', { className: 'dshui-icon-id' }, row.id)),
-              h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setIconTarget(row.id); if (iconFileRef.current !== null) iconFileRef.current.click() } }, t('sessionIconUpload')),
-              h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setSessionIcon(row.id, { icon: '' }) } }, t('sessionIconClear')),
-              h(Slider, {
-                label: '',
-                min: 8,
-                max: 48,
-                step: 1,
-                value: size,
-                display: Math.round(size) + 'px',
-                onChange: (value) => { setSessionIcon(row.id, { iconSize: value }) },
-              }))
+            const editing = iconTarget === row.id
+            return h(React.Fragment, { key: row.id },
+              h('div', { className: 'dshui-icon-row' + (editing ? ' is-active' : '') },
+                h('span', { className: 'dshui-session-chip', style: chipStyle }, hasIcon ? '' : (typeof row.label === 'string' && row.label !== '' ? row.label.slice(0, 1) : '·')),
+                h('div', { className: 'dshui-icon-meta' },
+                  h('span', { className: 'dshui-icon-label' }, row.label),
+                  h('code', { className: 'dshui-icon-id' }, row.id)),
+                h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setIconTarget(row.id); if (iconFileRef.current !== null) iconFileRef.current.click() } }, t('sessionIconUpload')),
+                h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setSessionIcon(row.id, { icon: '' }) } }, t('sessionIconClear')),
+                h(Slider, {
+                  label: '',
+                  min: 8,
+                  max: 48,
+                  step: 1,
+                  value: size,
+                  display: Math.round(size) + 'px',
+                  onChange: (value) => { setSessionIcon(row.id, { iconSize: value }) },
+                }),
+                h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setIconTarget(editing ? '' : row.id) } }, t(editing ? 'sessionIconDone' : 'sessionIconShape'))),
+              editing
+                ? h('div', { className: 'dshui-icon-editor is-plain' },
+                  h('div', { className: 'dshui-choice' },
+                    h('span', { className: 'dshui-choice-label' }, t('sessionIconShape')),
+                    h(Choice, {
+                      items: [{ value: 'square', label: t('shapeSquare') }, { value: 'rounded', label: t('shapeRounded') }, { value: 'circle', label: t('shapeCircle') }],
+                      value: entry.iconShape !== undefined ? entry.iconShape : 'rounded',
+                      onChange: (value) => { setSessionIcon(row.id, { iconShape: value }) },
+                    })),
+                  h(Slider, {
+                    label: t('sessionIconRadius'),
+                    min: 0,
+                    max: 50,
+                    step: 1,
+                    value: typeof entry.iconRadius === 'number' ? entry.iconRadius : 8,
+                    display: Math.round(typeof entry.iconRadius === 'number' ? entry.iconRadius : 8) + '%',
+                    onChange: (value) => { setSessionIcon(row.id, { iconRadius: value }) },
+                  }),
+                  h('div', { className: 'dshui-toggle-row' },
+                    h('span', { className: 'dshui-toggle-label' }, t('iconPixelated')),
+                    h(StudioSwitch, {
+                      checked: entry.iconPixelated === true,
+                      label: t('iconPixelated'),
+                      onChange: (next) => { setSessionIcon(row.id, { iconPixelated: next }) },
+                    })))
+                : null)
           }),
           h('input', {
             ref: iconFileRef,
@@ -4769,6 +4815,10 @@ window.__ModuleLoader__.load({
             }
             const crisp = entry.iconPixelated === true ? 'pixelated' : 'auto'
             if (node.style.imageRendering !== crisp) node.style.imageRendering = crisp
+            const shape = entry.iconShape === 'circle' ? '50%'
+              : entry.iconShape === 'square' ? '0px'
+                : Math.round(clamp(typeof entry.iconRadius === 'number' ? entry.iconRadius : 8, 0, 50) / 100 * size) + 'px'
+            if (node.style.borderRadius !== shape) node.style.borderRadius = shape
           }
           for (const [id, node] of [...sessionIconNodes]) {
             if (wanted.has(id)) {

@@ -4478,6 +4478,12 @@ window.__ModuleLoader__.load({
             const chip = typeof entry.color === 'string' && entry.color !== '' ? entry.color : undefined
             let preview = {}
             if (chip !== undefined) preview = { background: 'color-mix(in srgb, ' + chip + ' 28%, transparent)' }
+            // A per-row thumbnail, so two sessions with two different pictures
+            // are visibly different right in the list.
+            const rowImage = typeof entry.image === 'string' ? entry.image.trim() : ''
+            if (rowImage !== '') {
+              preview = { ...preview, backgroundImage: 'url("' + rowImage.replace(/"/g, '\\"') + '")', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }
+            }
             return h('div', { key: row.id, className: 'dshui-icon-row' },
               h('span', { className: 'dshui-session-chip', style: preview }, typeof row.label === 'string' ? row.label.slice(0, 1) : '·'),
               h('div', { className: 'dshui-icon-meta' },

@@ -1783,12 +1783,15 @@ window.__ModuleLoader__.load({
         paint = (a.pixelated === true ? ' image-rendering: pixelated;' : '') + ' background-image: url("' + image.replace(/"/g, '\\"') + '");'
           + ' background-size: ' + size + '; background-repeat: ' + repeat + '; background-position: center;'
       }
-      // Only the row itself is tinted: painting the children as well turned the
-      // highlight into three separate pills (icon, title, meta) instead of one
-      // continuous bar.
+      // The tint is painted as a full-strength colour on its own layer and
+      // faded with opacity. Mixing the colour with "transparent" made the
+      // result depend on what sits behind the row (wallpaper, host
+      // gradients), so a red row could end up reading as purple mush.
       const lines = [
-        row + ' { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px;'
-          + paint + ' }',
+        row + ' { position: relative; isolation: isolate; }' + (paint === '' ? '' : '\n' + row + ' { ' + paint + ' }'),
+        row + '::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 8px; pointer-events: none;'
+          + ' background-color: ' + color + '; opacity: ' + (Math.round(strength * 100) / 100) + '; }',
+        row + ' > * { position: relative; z-index: 1; }',
         text !== '' ? 'body[data-dshui-studio="on"] [data-dshui-session-active], body[data-dshui-studio="on"] [data-dshui-session-active] * { color: ' + text + ' !important; }' : '',
       ]
       if (icon !== '') {
@@ -1870,7 +1873,10 @@ window.__ModuleLoader__.load({
         const strength = clamp(typeof hl.strength === 'number' ? hl.strength : 0.18, 0, 1)
         const text = typeof hl.text === 'string' ? hl.text : ''
         const icon = typeof hl.iconColor === 'string' ? hl.iconColor : ''
-        lines.push(selector + ' { background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, transparent) !important; border-radius: 8px; }')
+        lines.push(selector + ' { position: relative; isolation: isolate; }')
+        lines.push(selector + '::before { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: 8px; pointer-events: none;'
+          + ' background-color: ' + color + '; opacity: ' + (Math.round(strength * 100) / 100) + '; }')
+        lines.push(selector + ' > * { position: relative; z-index: 1; }')
         if (text !== '') lines.push(selector + ', ' + selector + ' * { color: ' + text + ' !important; }')
         if (icon !== '') lines.push(selector + ' { color: ' + icon + ' !important; }\n' + selector + ' svg { color: ' + icon + ' !important; }')
       }

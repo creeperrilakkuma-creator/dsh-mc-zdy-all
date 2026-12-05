@@ -4977,9 +4977,11 @@ window.__ModuleLoader__.load({
             }
           }
           for (const [id, node] of [...decoOverlayNodes]) {
-            if (wanted.has(id)) continue
-            try { node.remove() } catch {}
-            decoOverlayNodes.delete(id)
+            if (wanted.has(id)) {
+              if (node.style.display === 'none') node.style.display = ''
+              continue
+            }
+            node.style.display = 'none'
           }
         }
 

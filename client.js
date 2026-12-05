@@ -778,7 +778,7 @@ window.__ModuleLoader__.load({
         fonts: { body: 'system', code: 'default', custom: '', customCode: '', scale: 1 },
         layout: { radius: 12, shadow: 'default', density: 'normal', grain: 0, glow: false, sidebarGlass: true, composerOpaque: true, rightPanelOpaque: true },
         modal: { alpha: 0.92, image: '', fit: 'cover', blur: 0, size: false, width: 0.72, height: 0.8, zoom: 1 },
-        active: { enabled: false, color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
+        active: { enabled: false, scope: 'all', color: '#5ed68f', iconColor: '', strength: 0.18, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
         panels: {},
         sessions: {},
         panelActive: { enabled: false, color: '#4f8ff7', iconColor: '', strength: 0.22, text: '', image: '', fit: 'height', zoom: 1, pixelated: false },
@@ -905,6 +905,7 @@ window.__ModuleLoader__.load({
         if (['height', 'cover', 'contain', 'tile'].includes(a.fit)) out.active.fit = a.fit
         if (typeof a.zoom === 'number' && Number.isFinite(a.zoom)) out.active.zoom = clamp(a.zoom, 0.01, 4)
         if (typeof a.pixelated === 'boolean') out.active.pixelated = a.pixelated
+        if (a.scope === 'active' || a.scope === 'all') out.active.scope = a.scope
       }
       if (raw.panelActive !== null && typeof raw.panelActive === 'object' && !Array.isArray(raw.panelActive)) {
         const pa = raw.panelActive
@@ -1767,7 +1768,11 @@ window.__ModuleLoader__.load({
       const strength = clamp(typeof a.strength === 'number' ? a.strength : 0.18, 0, 1)
       const text = typeof a.text === 'string' ? a.text : ''
       const icon = typeof a.iconColor === 'string' ? a.iconColor : ''
-      const row = 'body[data-dshui-studio="on"] [data-dshui-session-active]'
+      // "all" is the default: every session row starts from these colours, and
+      // a session with its own setup overrides them (see sessionHlCss).
+      const scope = a.scope === 'active' ? 'active' : 'all'
+      const base = scope === 'active' ? '[data-dshui-session-active]' : '[data-dshui-session-key]'
+      const row = 'body[data-dshui-studio="on"] ' + base
       const image = typeof a.image === 'string' ? a.image.trim() : ''
       const zoom = clamp(typeof a.zoom === 'number' ? a.zoom : 1, 0.01, 4)
       // Every size below is a multiple of the row height, so the picture can
@@ -1791,7 +1796,7 @@ window.__ModuleLoader__.load({
         row + ' { position: relative; background-color: color-mix(in srgb, ' + color + ' ' + Math.round(strength * 100) + '%, var(--dshui-panel-solid, #101613)) !important;'
           + ' background-image: none !important; box-shadow: none !important; border-radius: 8px; }' + (paint === '' ? '' : '\n' + row + ' { ' + paint + ' }'),
         row + ' > * { background-color: transparent !important; background-image: none !important; box-shadow: none !important; }',
-        text !== '' ? 'body[data-dshui-studio="on"] [data-dshui-session-active], body[data-dshui-studio="on"] [data-dshui-session-active] * { color: ' + text + ' !important; }' : '',
+        text !== '' ? row + ', ' + row + ' * { color: ' + text + ' !important; }' : '',
       ]
       if (icon !== '') {
         // Recolour the glyph only: the row background stays the highlight tint,
@@ -2080,7 +2085,7 @@ window.__ModuleLoader__.load({
       modalFit: 'Fit',
       resetDefault: 'Reset to default',
       zoom: 'Image size',
-      activeTitle: 'Current session highlight',
+      activeTitle: 'Default session style',
       activeOn: 'On',
       activeOff: 'Off',
       activeMatches: 'rows matched',
@@ -2093,7 +2098,10 @@ window.__ModuleLoader__.load({
       sessionsPicTitle: 'Session picture',
       sessionsPicHint: 'Pick one session and give it its own picture, fit and size. It only paints that row.',
       activePreviewSample: 'Sample session',
-      activeHint: 'Tints the session row you are looking at, and recolours the custom icon beside it.',
+      activeHint: 'The baseline for every session row. A session with its own setup in the list below overrides it.',
+      activeScope: 'Applies to',
+      scopeAll: 'All sessions',
+      scopeActive: 'Only the open one',
       activeEnable: 'Highlight the session I am in',
       activeColor: 'Row tint',
       activeIcon: 'Icon colour',
@@ -2305,7 +2313,7 @@ window.__ModuleLoader__.load({
       modalFit: '适配',
       resetDefault: '恢复默认',
       zoom: '图片大小',
-      activeTitle: '当前会话高亮',
+      activeTitle: '默认会话样式',
       activeOn: '已开启',
       activeOff: '已关闭',
       activeMatches: '匹配行数',
@@ -2318,7 +2326,10 @@ window.__ModuleLoader__.load({
       sessionsPicTitle: '会话图片',
       sessionsPicHint: '选中一个会话，单独给它配图片、适配和大小，只作用在那一行。',
       activePreviewSample: '示例会话标题',
-      activeHint: '给正在查看的那个会话行上色，左侧自定义图标也会跟着变色。',
+      activeHint: '这里是没有单独设置的会话共用的样式；下面列表里单独设置过的会话优先。',
+      activeScope: '应用范围',
+      scopeAll: '所有会话',
+      scopeActive: '仅当前打开的这个',
       activeEnable: '高亮我所在的会话',
       activeColor: '行底色',
       activeIcon: '图标颜色',
@@ -4188,6 +4199,13 @@ window.__ModuleLoader__.load({
               checked: cfg.active.enabled === true,
               label: t('activeEnable'),
               onChange: (next) => { setActive({ enabled: next }) },
+            })),
+          h('div', { className: 'dshui-choice' },
+            h('span', { className: 'dshui-choice-label' }, t('activeScope')),
+            h(Choice, {
+              items: [{ value: 'all', label: t('scopeAll') }, { value: 'active', label: t('scopeActive') }],
+              value: cfg.active.scope === 'active' ? 'active' : 'all',
+              onChange: (value) => { setActive({ scope: value }) },
             })),
           h('label', { className: 'dshui-plain-field' },
             h('span', { className: 'dshui-inline-label' }, t('activeImage')),

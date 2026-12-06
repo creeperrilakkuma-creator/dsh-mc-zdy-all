@@ -2209,6 +2209,7 @@ window.__ModuleLoader__.load({
       activeStrength: 'Tint strength',
       tabPlugins: 'Plugins',
       tabSessions: 'Sessions',
+      tabBrand: 'Brand',
       tabModes: 'Modes',
       modeTitle: 'Mode pictures',
       modeHint: 'Give each agent mode its own picture. It shows beside the mode in the list, and replaces the host avatar once that mode is selected.',
@@ -2222,6 +2223,8 @@ window.__ModuleLoader__.load({
       modeDetailHint: 'Applies to every place that mode appears.',
       modeHideHost: 'Hide the host avatar',
       modeMatched: 'matched',
+      modeNotFound: 'name not found on screen',
+      modeFoundHint: 'Open the mode menu once so the list exists, then it matches.',
       slotTitle: 'Custom picture slots',
       slotHint: 'Point at any element in the app, then give that spot a picture. Useful for corners the studio does not know about.',
       slotPick: 'Pick an element',
@@ -2459,6 +2462,7 @@ window.__ModuleLoader__.load({
       activeStrength: '底色强度',
       tabPlugins: '插件',
       tabSessions: '会话',
+      tabBrand: '品牌',
       tabModes: '模式',
       modeTitle: '模式图标',
       modeHint: '给每个模式配一张图。列表里显示在模式名旁边；选中该模式后，它会顶替界面原本那个人物头像。',
@@ -2472,6 +2476,8 @@ window.__ModuleLoader__.load({
       modeDetailHint: '对该模式出现的所有位置生效。',
       modeHideHost: '隐藏原本的头像',
       modeMatched: '已匹配',
+      modeNotFound: '界面上没找到这个名称',
+      modeFoundHint: '先把模式菜单打开一次，列表存在时才能匹配。',
       slotTitle: '自定义插槽',
       slotHint: '指向界面上的任意元素，然后给那个位置放一张图。用来处理工作室不认识的角落。',
       slotPick: '拾取元素',
@@ -4333,6 +4339,9 @@ window.__ModuleLoader__.load({
                   (hasIcon ? Math.round(size) + 'px' : t('modeNoIcon')) + ' · ' + t('modeMatched') + ' ' + String(hits[row.name] !== undefined ? hits[row.name] : 0))),
               h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setTarget(row.name); if (fileRef.current !== null) fileRef.current.click() } }, t('sessionIconUpload')),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patch(row.name, { icon: '' }) } }, t('sessionIconClear')),
+              hasIcon && (hits[row.name] === undefined || hits[row.name] === 0)
+                ? h('span', { className: 'dshui-hint' }, t('modeNotFound'))
+                : null,
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { remove(row.name) } }, t('modeRemove')))
           }),
           h('input', {
@@ -5469,9 +5478,9 @@ window.__ModuleLoader__.load({
           let layer = null
           for (const row of rows) {
             if (row === null || typeof row !== 'object') continue
+            const matches = modeMatches(row.name)
             const icon = typeof row.icon === 'string' ? row.icon.trim() : ''
             if (icon === '') continue
-            const matches = modeMatches(row.name)
             counts[row.name] = matches.length
             if (matches.length === 0) continue
             if (layer === null) layer = ensureModeIconLayer()

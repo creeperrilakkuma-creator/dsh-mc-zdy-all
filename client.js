@@ -4371,11 +4371,21 @@ window.__ModuleLoader__.load({
           draft.sessions[id] = { ...base, ...values }
         })
       }
-      const uploadSessionIcon = async (file) => {
-        if (!file || iconTarget === '') return
+      /* The row id travels on the input node: setIconTarget() and .click() run
+         in the same tick, so the handler React had already rendered still saw
+         the previous target and the upload silently did nothing. */
+      const pickSessionIcon = (id) => {
+        const input = iconFileRef.current
+        if (input === null) return
+        input.setAttribute('data-target', id)
+        setIconTarget(id)
+        input.click()
+      }
+      const uploadSessionIcon = async (file, id) => {
+        if (!file || typeof id !== 'string' || id === '') return
         try {
           const picture = await readPicture(file)
-          setSessionIcon(iconTarget, { icon: picture })
+          setSessionIcon(id, { icon: picture })
         } catch (error) {
           console.warn('[ui-studio] session icon failed', error)
         }
@@ -4522,7 +4532,7 @@ window.__ModuleLoader__.load({
                 ? h('div', { className: 'dshui-icon-editor is-plain' },
                   h('span', { className: 'dshui-group-title' }, t('sessionIconGroupIcon')),
                   h('div', { className: 'dshui-actions' },
-                    h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setOpenRow(row.id); if (iconFileRef.current !== null) iconFileRef.current.click() } }, t('sessionIconUpload')),
+                    h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setOpenRow(row.id); pickSessionIcon(row.id) } }, t('sessionIconUpload')),
                     h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { setSessionIcon(row.id, { icon: '' }) } }, t('sessionIconClear'))),
                   h(Slider, {
                     label: t('sessionIconSize'),
@@ -4601,7 +4611,8 @@ window.__ModuleLoader__.load({
               const target = event.currentTarget
               const file = target.files && target.files[0]
               target.value = ''
-              void uploadSessionIcon(file)
+              const id = target.getAttribute('data-target') || iconTarget
+              void uploadSessionIcon(file, id)
             },
           })),
       )
@@ -4912,11 +4923,18 @@ window.__ModuleLoader__.load({
         setSlotTarget(picked)
         setPickedSelector('')
       }, [picked])
-      const uploadSlot = async (file) => {
-        if (!file || slotTarget === '') return
+      const pickSlotIcon = (selector) => {
+        const input = slotFileRef.current
+        if (input === null) return
+        input.setAttribute('data-target', selector)
+        setSlotTarget(selector)
+        input.click()
+      }
+      const uploadSlot = async (file, selector) => {
+        if (!file || typeof selector !== 'string' || selector === '') return
         try {
           const picture = await readPicture(file)
-          patchSlot(slotTarget, { icon: picture })
+          patchSlot(selector, { icon: picture })
         } catch (error) {
           console.warn('[ui-studio] slot icon failed', error)
         }
@@ -4959,7 +4977,7 @@ window.__ModuleLoader__.load({
             const hasIcon = typeof row.icon === 'string' && row.icon !== ''
             return h('div', { key: row.selector, className: 'dshui-slot-row' },
               h('code', { className: 'dshui-slot-selector' }, row.selector),
-              h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { setSlotTarget(row.selector); if (slotFileRef.current !== null) slotFileRef.current.click() } }, t('sessionIconUpload')),
+              h(StudioButton, { variant: 'outline', size: 'sm', onClick: () => { pickSlotIcon(row.selector) } }, t('sessionIconUpload')),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { patchSlot(row.selector, { icon: '' }) } }, t('sessionIconClear')),
               h(StudioButton, { variant: 'ghost', size: 'sm', onClick: () => { writeSlots(slots.filter((item) => item.selector !== row.selector)) } }, t('modeRemove')),
               hasIcon ? null : h('span', { className: 'dshui-hint' }, t('modeNoIcon')),
@@ -5008,7 +5026,8 @@ window.__ModuleLoader__.load({
               const node = event.currentTarget
               const file = node.files && node.files[0]
               node.value = ''
-              void uploadSlot(file)
+              const selector = node.getAttribute('data-target') || slotTarget
+              void uploadSlot(file, selector)
             },
           })),
 

@@ -426,10 +426,9 @@
 }
 
 .dshui-color {
-  overflow: visible;
-  position: relative;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 7px 9px;
   border-radius: 10px;

@@ -436,6 +436,18 @@
   background: color-mix(in srgb, var(--dshui-sunken) 60%, transparent);
 }
 
+.dshui-color-chip input[type='color'] {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+
 .dshui-color-body {
   display: flex;
   flex-direction: column;

@@ -426,6 +426,8 @@
 }
 
 .dshui-color {
+  overflow: visible;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -433,30 +435,6 @@
   border-radius: 10px;
   border: 1px solid var(--dshui-line);
   background: color-mix(in srgb, var(--dshui-sunken) 60%, transparent);
-}
-
-.dshui-color-chip {
-  position: relative;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--dshui-line);
-  overflow: hidden;
-  flex: none;
-  cursor: pointer;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 22%, transparent);
-}
-
-.dshui-color-chip input[type='color'] {
-  position: absolute;
-  inset: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  opacity: 0;
 }
 
 .dshui-color-body {
@@ -1624,10 +1602,6 @@
   cursor: pointer;
 }
 
-.dshui-color-chip.is-open {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dshui-accent) 30%, transparent);
-}
-
 .dshui-picker {
   position: absolute;
   z-index: 40;
@@ -1720,4 +1694,13 @@
 .dshui-popout .dshui-tabs {
   max-width: none;
   flex-wrap: wrap;
+}
+/* Portalled popover: the layer carries the position, the picker is static. */
+.dshui-picker.is-flat {
+  position: static;
+  width: 236px;
+}
+
+.dshui-picker-layer {
+  pointer-events: auto;
 }
